@@ -1,5 +1,9 @@
 # Dependency and Scope, in Isabelle/HOL
 
+> **Two formalisations live here.** Everything at the top level is the
+> Isabelle/HOL development described below. The Lean 4 port is self-contained
+> in [`Lean/`](Lean/README.md) and has its own README.
+
 An Isabelle/HOL formalisation of Hans Halvorson, *Dependency and Scope: On the
 Translation Between Lemmon and Fitch Proofs*, together with a verified Haskell
 kernel generated from it.
