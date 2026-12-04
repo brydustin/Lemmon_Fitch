@@ -1,0 +1,42 @@
+theory ProofProof
+  imports Lemmon_Fitch.Lemmon_Fitch
+begin
+
+definition source :: hl_proof where
+  "source =
+     [ HL_ProofLine 1 (HL_Implies (HL_Predicate (STR ''P'') []) (HL_ForAll (STR ''x'') (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')]))) HL_Assumption {1}
+     , HL_ProofLine 2 (HL_Predicate (STR ''P'') []) HL_Assumption {2}
+     , HL_ProofLine 3 (HL_ForAll (STR ''x'') (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')])) (HL_MP 1 2) {1, 2}
+     , HL_ProofLine 4 (HL_Predicate (STR ''F'') [HL_Const (STR ''a'')]) (HL_ForallElim 3) {1, 2}
+     , HL_ProofLine 5 (HL_Implies (HL_Predicate (STR ''P'') []) (HL_Predicate (STR ''F'') [HL_Const (STR ''a'')])) (HL_CP 2 4) {1}
+     , HL_ProofLine 6 (HL_ForAll (STR ''x'') (HL_Implies (HL_Predicate (STR ''P'') []) (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')]))) (HL_ForallIntro 5) {1}
+     ]"
+
+theorem accepted: "hlCorrect source"
+  by eval
+
+lemma open_premises: "hlOpenPremises source = [HL_Implies (HL_Predicate (STR ''P'') []) (HL_ForAll (STR ''x'') (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')]))]"
+  by eval
+
+lemma conclusion: "hlConclusion source = Some (HL_ForAll (STR ''x'') (HL_Implies (HL_Predicate (STR ''P'') []) (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')])))"
+  by eval
+
+theorem sound:
+  assumes "hlStandardInterpretation M"
+  shows "hlModelEntails M [HL_Implies (HL_Predicate (STR ''P'') []) (HL_ForAll (STR ''x'') (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')]))]
+           (HL_ForAll (STR ''x'') (HL_Implies (HL_Predicate (STR ''P'') []) (HL_Predicate (STR ''F'') [HL_Var (STR ''x'')])))"
+  unfolding hlModelEntails_def open_premises [symmetric]
+  using hlCorrect_sound [OF accepted assms conclusion] by blast
+
+lemma paperCorrect: "hlPaperCorrect source"
+  by eval
+
+lemma nonempty: "source ≠ []"
+  by (simp add: source_def)
+
+theorem fitch:
+  "∃route F. hlLemmonToFitchChecked source = Inr (route, F) ∧
+     hlFitchCorrect F ∧ hlFitchConclusion F = hlConclusion source"
+  using hlPaperCorrect_toFitch [OF paperCorrect nonempty] by blast
+
+end

@@ -41,6 +41,7 @@
   literate={∈}{{$\in$}}1 {≠}{{$\neq$}}1 {≤}{{$\le$}}1 {⟨}{{$\langle$}}1
     {⟩}{{$\rangle$}}1 {∧}{{$\wedge$}}1 {¬}{{$\neg$}}1 {∃}{{$\exists$}}1
     {∀}{{$\forall$}}1 {⟶}{{$\longrightarrow$}}2 {⟹}{{$\Longrightarrow$}}2
+    {→}{{$\to$}}1 {⟪}{{$\langle\!\langle$}}1 {⟫}{{$\rangle\!\rangle$}}1 {α}{{$\alpha$}}1
 }
 
 \theoremstyle{plain}
@@ -2292,7 +2293,7 @@ condition the nesting checker imposes on every body is exactly what excludes
 that case. It is also, as above, what repairs the soundness bug in
 \isa{fitchWellFormed}. One condition is doing two quite different jobs.
 
-\subsection{Tests and the regression corpus}
+\subsection{Tests and the regression corpus}\label{sec:tests}
 
 The Haskell implementation has its own tests, which validate the parser,
 checker, renderer, and examples. The application has not been linked against
@@ -2511,6 +2512,103 @@ and \thy{LF\ubrk{}Construction\ubrk{}Examples}.
 \paragraph{Isabelle only.} Isabelle's code generation, and with it the
 generated Haskell and SML kernels and the differential testing of
 Section~\ref{sec:generated}, belong to the Isabelle development only.
+
+\subsection{Certificates for the checker's proofs}\label{sec:export}
+
+The program \thy{export-proofs}, in the folder \thy{proof-export/}, reads a
+proof in the checker's input format, checks it with the checker, and writes a
+Lean file and an Isabelle theory that prove the checker's verdict. It reads and
+checks the proof with the checker's own parser and checker, unchanged, and it
+asks the generated module of Section~\ref{sec:generated} whether the proof is
+\isa{hlPaperCorrect}. The option \isa{-{}-lean} writes only the Lean file, and
+\isa{-{}-isabelle} only the Isabelle theory; with neither, it writes both.
+
+\begin{lstlisting}[style=formal]
+export-proofs OUT proof.pipe              # writes OUT/lean/ProofProof.lean, OUT/isabelle/ProofProof.thy
+export-proofs --lean OUT proof.pipe       # writes OUT/lean/ProofProof.lean
+export-proofs --isabelle OUT proof.pipe   # writes OUT/isabelle/ProofProof.thy
+\end{lstlisting}
+
+\noindent A Lean file is checked with \isa{lake env lean} in the folder
+\thy{Lean/}, and Isabelle theories are checked as a session whose parent is
+\isa{Lemmon\ubrk{}Fitch}.
+
+\begin{figure}[t]
+\begin{minipage}[t]{0.25\textwidth}
+\textbf{Input}
+\lstinputlisting[style=formal]{figures/listings/export-input.tex}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.72\textwidth}
+\textbf{Lean}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={import,namespace,open,def,theorem,by,fun,let,end}]{figures/listings/export-lean.tex}
+\end{minipage}
+\caption{The proof \thy{proof.pipe} of the checker's repository, which derives
+$\forall x(P\to Fx)$ from $P\to\forall x Fx$, and the Lean file that
+\thy{export-proofs} writes for it. Comments and docstrings are left out, and
+long lines are wrapped. The script \thy{tools/export\ubrk{}listings.py} copies
+the listings from the program's output.}
+\label{fig:export}
+\end{figure}
+
+\begin{figure}[p]
+\textbf{Isabelle}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={theory,imports,begin,definition,where,theorem,lemma,assumes,shows,unfolding,using,by,end}]{figures/listings/export-isabelle.tex}
+\caption{The Isabelle theory that \thy{export-proofs} writes for the proof of
+Figure~\ref{fig:export}, without its comment and its text blocks, which list
+the input rows. It states the same theorems as the Lean file.}
+\label{fig:export-isabelle}
+\end{figure}
+
+
+\paragraph{An accepted proof.} Figures~\ref{fig:export}
+and~\ref{fig:export-isabelle} show the files written for a proof the checker
+accepts. Both state the proof as \isa{source}, in the
+exact types of Section~\ref{sec:hlw}, and prove the same theorems under the
+same names. The theorem \isa{accepted} says that the formal rules accept the
+proof (\isa{hlCorrect}). The theorem \isa{open\ubrk{}premises} names the
+premises the last line depends on, and \isa{sound} says that its formula
+follows from them in every standard interpretation; it is
+\isa{hlCorrect\ubrk{}sound} applied to \isa{accepted}. The theorem
+\isa{paperCorrect} says that the proof also meets the conditions on dependency
+sets and line order of Section~\ref{sec:correct}, and \isa{fitch} that the
+checked translation then gives a correct Fitch proof with the same conclusion,
+by \isa{hlPaperCorrect\ubrk{}toFitch}. The checker does not impose these
+conditions. It accepts, for example, an instance of the law of excluded middle
+that depends on an assumption, which the conditions forbid. For such a proof
+the files state no \isa{paperCorrect} and no \isa{fitch}, and say why.
+
+\paragraph{A rejected proof.} For a proof the checker rejects, the files prove
+its verdict on each line, and that the proof is rejected. The proof \thy{011}
+of the corpus cites the negated consequent first in its last line, and the
+checker requires MT to cite the conditional first. To the right of the
+proof are the Lean theorems and, below them, the Isabelle ones.
+
+\medskip
+\noindent\begin{minipage}[t]{0.25\textwidth}
+\lstinputlisting[style=formal]{figures/listings/export-rejected-input.tex}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.72\textwidth}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={import,namespace,open,def,theorem,by,fun,let,end}]{figures/listings/export-rejected-lean.tex}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={theory,imports,begin,definition,where,theorem,lemma,assumes,shows,unfolding,using,by,end}]{figures/listings/export-rejected-isabelle.tex}
+\end{minipage}
+\medskip
+
+\paragraph{The corpus and the suite.} The script \thy{proof-export/run.sh}
+exports every proof of the corpus and of the regression suite of
+Section~\ref{sec:tests} that the checker's parser reads: 15 of the 17 corpus
+proofs and 75 of the 80 suite cases. The checker accepts 42 of these 90 proofs,
+all of them \isa{hlPaperCorrect}, and rejects 48. Lean and Isabelle check all
+90 files, so on every line of every one of these proofs the formal rules reach
+the checker's verdict. The Isabelle session takes about 75 seconds. Changing one
+discharge in an accepted proof makes both systems reject \isa{accepted}, and
+changing the verdict on one line makes both reject \isa{verdicts}. The facts
+about the concrete proof are settled by \lean{decide +kernel} in Lean and by
+\isa{eval} in Isabelle, so, as described above, only the Isabelle theories
+also rest on a code generator. The patch
+\thy{proof-export/lemmon-checker.patch} adds the program to the checker's own
+repository.
 
 \section{What kind of equivalence is this?}\label{sec:equivalence}
 

@@ -1,0 +1,4 @@
+theorem verdicts : source.map (hlLineOK source) = [true, true, true, true, false] := by
+  decide +kernel
+
+theorem rejected : hlCorrect source = false := by decide +kernel

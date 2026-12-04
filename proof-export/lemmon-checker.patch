@@ -71,18 +71,18 @@ index 0000000..5d851d1
 +adaptProof = map adaptLine
 diff --git a/export/Export.hs b/export/Export.hs
 new file mode 100644
-index 0000000..adb2f62
+index 0000000..1d6a1d7
 --- /dev/null
 +++ b/export/Export.hs
-@@ -0,0 +1,46 @@
+@@ -0,0 +1,52 @@
 +{-# OPTIONS_GHC -Wall #-}
 +-- | Parse a proof with lemmon-checker's parser and check it with its checker,
-+-- then write OUTDIR/lean/<name>.lean and OUTDIR/isabelle/<name>.thy.  For an
++-- then write OUTDIR/lean/<name>.lean, OUTDIR/isabelle/<name>.thy, or both.  For an
 +-- accepted proof they state that it is accepted and sound; whether it is also
 +-- hlPaperCorrect, and so has the Fitch translation theorem, is decided by the
 +-- Isabelle-generated kernel.  For a rejected proof they state the checker's
 +-- verdict on each line.
-+module Export (exportProof) where
++module Export (Target(..), exportProof) where
 +
 +import PipeParse (parsePipeProof)
 +import LemmonChecker (checkProof, proofValid, LineReport(..))
@@ -92,11 +92,15 @@ index 0000000..adb2f62
 +import IsabelleExport (proofToIsabelle)
 +import Source (Verdict(..), rows)
 +
++import Control.Monad (when)
 +import System.Directory (createDirectoryIfMissing)
 +import System.FilePath ((</>))
 +
-+exportProof :: FilePath -> String -> String -> String -> IO String
-+exportProof out name source text =
++-- | Which files to write.
++data Target = Target { lean :: Bool, isabelle :: Bool }
++
++exportProof :: Target -> FilePath -> String -> String -> String -> IO String
++exportProof target out name source text =
 +  case parsePipeProof text of
 +    Left e -> pure ("parse error: " ++ e)
 +    Right [] -> pure "empty"
@@ -106,14 +110,16 @@ index 0000000..adb2f62
 +            | proofValid rep = Accepted (L.hlPaperCorrect (adaptProof p))
 +            | otherwise = Rejected [ either (const False) (const True) (lrNote r) | r <- rep ]
 +          srcRows = rows text
-+      createDirectoryIfMissing True (out </> "lean")
-+      createDirectoryIfMissing True (out </> "isabelle")
-+      writeFile (out </> "lean" </> name ++ ".lean") (proofToLean name source srcRows verdict p)
-+      isa <- case proofToIsabelle name source srcRows verdict p of
-+        Right thy -> do
-+          writeFile (out </> "isabelle" </> name ++ ".thy") thy
-+          pure ""
-+        Left e -> pure (", no Isabelle theory: " ++ e)
++      when (lean target) $ do
++        createDirectoryIfMissing True (out </> "lean")
++        writeFile (out </> "lean" </> name ++ ".lean") (proofToLean name source srcRows verdict p)
++      isa <- if not (isabelle target) then pure "" else
++        case proofToIsabelle name source srcRows verdict p of
++          Right thy -> do
++            createDirectoryIfMissing True (out </> "isabelle")
++            writeFile (out </> "isabelle" </> name ++ ".thy") thy
++            pure ""
++          Left e -> pure (", no Isabelle theory: " ++ e)
 +      pure $ case verdict of
 +        Accepted paper -> "accepted" ++ isa
 +          ++ if paper then "" else " (not hlPaperCorrect: no Fitch theorem)"
@@ -123,19 +129,21 @@ index 0000000..adb2f62
 +  where firstLine = takeWhile (/= '\n')
 diff --git a/export/ExportProofs.hs b/export/ExportProofs.hs
 new file mode 100644
-index 0000000..3dd48b5
+index 0000000..38892f3
 --- /dev/null
 +++ b/export/ExportProofs.hs
-@@ -0,0 +1,32 @@
+@@ -0,0 +1,39 @@
 +{-# OPTIONS_GHC -Wall #-}
-+-- | export-proofs OUTDIR FILE.pipe ...
++-- | export-proofs [--lean] [--isabelle] OUTDIR FILE.pipe ...
 +--
++-- With --lean only the Lean files are written, with --isabelle only the
++-- Isabelle theories; with neither, both.
 +-- For each proof file that lemmon-checker's parser reads, writes a Lean file
 +-- and an Isabelle theory under OUTDIR (see Export), and prints the checker's
 +-- verdict.
 +module Main (main) where
 +
-+import Export (exportProof)
++import Export (Target(..), exportProof)
 +
 +import Data.Char (isAlphaNum, toUpper)
 +import GHC.IO.Encoding (setLocaleEncoding, utf8)
@@ -153,12 +161,17 @@ index 0000000..3dd48b5
 +main = do
 +  setLocaleEncoding utf8
 +  args <- getArgs
-+  case args of
-+    out : files@(_ : _) ->
++  let (flags, rest) = span ((== "--") . take 2) args
++      target
++        | null flags = Target True True
++        | otherwise = Target ("--lean" `elem` flags) ("--isabelle" `elem` flags)
++      known = all (`elem` ["--lean", "--isabelle"]) flags
++  case rest of
++    out : files@(_ : _) | known ->
 +      forM_ files $ \f -> do
-+        msg <- readFile f >>= exportProof out (proofName f) f
++        msg <- readFile f >>= exportProof target out (proofName f) f
 +        putStrLn (f ++ ": " ++ msg)
-+    _ -> putStrLn "usage: export-proofs OUTDIR FILE.pipe ..." >> exitFailure
++    _ -> putStrLn "usage: export-proofs [--lean] [--isabelle] OUTDIR FILE.pipe ..." >> exitFailure
 diff --git a/export/IsabelleExport.hs b/export/IsabelleExport.hs
 new file mode 100644
 index 0000000..069deb4
@@ -9352,16 +9365,17 @@ index 0000000..23cf629
 +}
 diff --git a/export/README.md b/export/README.md
 new file mode 100644
-index 0000000..bcb9b7c
+index 0000000..3db7c3b
 --- /dev/null
 +++ b/export/README.md
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +# export-proofs
 +
-+    stack exec export-proofs -- OUTDIR proof.pipe ...
++    stack exec export-proofs -- [--lean] [--isabelle] OUTDIR proof.pipe ...
 +
 +checks each proof with this checker and writes it as a Lean file
-+(`OUTDIR/lean/`) and an Isabelle theory (`OUTDIR/isabelle/`). For an accepted
++(`OUTDIR/lean/`) and an Isabelle theory (`OUTDIR/isabelle/`); `--lean` or
++`--isabelle` writes only one of them. For an accepted
 +proof both prove that the formal model of the checker's rules accepts it, that
 +its conclusion follows from its premises in every standard interpretation, and,
 +when the proof also meets the conditions of the paper "Dependency and scope",

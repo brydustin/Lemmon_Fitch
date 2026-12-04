@@ -24,10 +24,11 @@ printf '%s\n' "$(cat generated/haskell/Str_Literal.hs)" > "$T/repo/export/Str_Li
 cat > "$T/repo/export/README.md" <<'END'
 # export-proofs
 
-    stack exec export-proofs -- OUTDIR proof.pipe ...
+    stack exec export-proofs -- [--lean] [--isabelle] OUTDIR proof.pipe ...
 
 checks each proof with this checker and writes it as a Lean file
-(`OUTDIR/lean/`) and an Isabelle theory (`OUTDIR/isabelle/`). For an accepted
+(`OUTDIR/lean/`) and an Isabelle theory (`OUTDIR/isabelle/`); `--lean` or
+`--isabelle` writes only one of them. For an accepted
 proof both prove that the formal model of the checker's rules accepts it, that
 its conclusion follows from its premises in every standard interpretation, and,
 when the proof also meets the conditions of the paper "Dependency and scope",

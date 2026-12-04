@@ -9,7 +9,7 @@
 module Main (main) where
 
 import Tests (suite, Case(..))
-import Export (exportProof)
+import Export (Target(..), exportProof)
 
 import Data.Char (isAlphaNum, toUpper)
 import GHC.IO.Encoding (setLocaleEncoding, utf8)
@@ -27,7 +27,7 @@ main = do
         forM_ (zip [1 :: Int ..] cases) $ \(n, c) -> do
           let name = "Suite" ++ camel group ++ show n
               source = "lemmon-checker test/Tests.hs, " ++ group ++ ": " ++ caseName c
-          msg <- exportProof out name source (caseText c)
+          msg <- exportProof (Target True True) out name source (caseText c)
           putStrLn (group ++ " " ++ show n ++ ": " ++ msg)
     _ -> putStrLn "usage: suite-export OUTDIR" >> exitFailure
   where

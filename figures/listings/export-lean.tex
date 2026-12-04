@@ -1,0 +1,31 @@
+import LemmonFitch
+
+namespace LF.Checked.ProofProof
+open LF
+
+def source : HlProof :=
+  [ ⟨1, .impl (.pred "P" []) (.all "x" (.pred "F" [.var "x"])), .assumption, ⟪1⟫⟩
+  , ⟨2, .pred "P" [], .assumption, ⟪2⟫⟩
+  , ⟨3, .all "x" (.pred "F" [.var "x"]), .mp 1 2, ⟪1, 2⟫⟩
+  , ⟨4, .pred "F" [.const "a"], .forallElim 3, ⟪1, 2⟫⟩
+  , ⟨5, .impl (.pred "P" []) (.pred "F" [.const "a"]), .cp 2 4, ⟪1⟫⟩
+  , ⟨6, .all "x" (.impl (.pred "P" []) (.pred "F" [.var "x"])), .forallIntro 5, ⟪1⟫⟩
+  ]
+
+theorem accepted : hlCorrect source = true := by decide +kernel
+
+theorem open_premises : hlOpenPremises source = [.impl (.pred "P" []) (.all "x" (.pred "F" [.var "x"]))] := by decide +kernel
+
+theorem sound {α : Type} (M : HlInterp α) (std : hlStandardInterpretation M) :
+    hlModelEntails M [.impl (.pred "P" []) (.all "x" (.pred "F" [.var "x"]))]
+      (.all "x" (.impl (.pred "P" []) (.pred "F" [.var "x"]))) :=
+  fun _ h => hlCorrect_sound accepted std rfl (by rw [open_premises]; exact h)
+
+theorem paperCorrect : hlPaperCorrect source := by decide +kernel
+
+theorem fitch : ∃ route F, hlLemmonToFitchChecked source = .inr (route, F) ∧
+    hlFitchCorrect F ∧ hlFitchConclusion F = hlConclusion source :=
+  let ⟨route, F, h, ok, _, concl, _⟩ := hlPaperCorrect_toFitch paperCorrect (by simp [source])
+  ⟨route, F, h, ok, concl⟩
+
+end LF.Checked.ProofProof

@@ -62,9 +62,10 @@ say DN too. In each, MT is the rule that fits (`013` line 8 from lines 6 and
 `015`; `013` also needs line 3 to cite its MP lines conditional first
 (`2,1 MP`).
 
-To export your own proofs:
+To export your own proofs (`--lean` writes only the Lean files, `--isabelle`
+only the Isabelle theories, and with neither it writes both):
 
-    proof-export/build/export-proofs OUTDIR my-proof.pipe ...
+    proof-export/build/export-proofs [--lean] [--isabelle] OUTDIR my-proof.pipe ...
     cd Lean && lake env lean OUTDIR/lean/ProofMyproof.lean
 
 and for Isabelle, put a `ROOT` like the one `run.sh` writes in
@@ -95,6 +96,8 @@ writes the same files as ours. Rerun it after changing the exporter.
 - `SuiteExport.hs`: the program for the regression suite. `run.sh` compiles a
   copy of `Tests.hs` renamed to the module `Tests`.
 - `patch.sh`, `lemmon-checker.patch`: the exporter as a change to lemmon-checker.
+- `../tools/export_listings.py`: the listings of Section 9.7 of the paper, from
+  the exporter's output.
 
 ## What the theorems rest on
 

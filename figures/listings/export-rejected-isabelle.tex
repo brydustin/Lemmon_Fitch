@@ -1,0 +1,5 @@
+theorem verdicts: "map (hlLineOK source) source = [True, True, True, True, False]"
+  by eval
+
+theorem rejected: "¬ hlCorrect source"
+  by eval
