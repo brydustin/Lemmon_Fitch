@@ -16,6 +16,12 @@ import LemmonFitch.WellFormed
 import LemmonFitch.Check
 import LemmonFitch.Conjecture26
 import LemmonFitch.Semantics
+import LemmonFitch.ConstructionExamples
+import LemmonFitch.RoundTrip
+import LemmonFitch.Graph
+import LemmonFitch.CitationGraph
+import LemmonFitch.ScopeTree
+import LemmonFitch.UnfoldingCost
 import LemmonFitch.HL.Formula
 import LemmonFitch.HL.ISet
 import LemmonFitch.HL.HLW

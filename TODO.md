@@ -155,7 +155,7 @@ formalisation below:
 
 ## Definition of done
 
-The deliverable is `lemmon-fitch.tex`, the revised paper. The formalisation
+The deliverable is `dependency-and-scope.tex`, the paper. The formalisation
 exists to back its claims, so completion is checkable rather than a matter of
 taste. The earlier criteria below were insufficient for the original-paper request.
 Identifier resolution is not evidence that a theorem states the original claim.

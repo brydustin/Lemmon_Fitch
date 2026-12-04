@@ -207,12 +207,10 @@ theorem premLate_checks_agree:
      \<and> (\<nexists>F. lemmonToFitchDirect premLate = Inr F)"
   using premLate_correct premLate_no_positional_image premLate_rejected by auto
 
-text \<open>The converse of @{thm [source] lemmonToFitchDirect_fitchWF} is therefore
-  open again.  It was refuted for the old @{const fitchWF}; with
-  @{const concludesAtTop} in force, no counterexample is known.  Every witness
-  the seven checks were built from is now known to have no image at all, which
-  is evidence for the converse but not a proof of it: those are six sources, and
-  the converse quantifies over all of them.\<close>
+text \<open>On @{const premLate} the checks and the existence of an image agree.
+  They do not agree on every source: \<open>direct_checks_not_necessary\<close> in
+  \<open>LF_Theorem10.thy\<close> gives a source the checks reject that has a correct
+  positional image.\<close>
 
 section \<open>A discharging line cites the subproof its Lemmon rule names\<close>
 

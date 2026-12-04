@@ -227,11 +227,12 @@ the theorems.
 ## Module 5 — Optional: rebuild the papers
 
 ```bash
-pdflatex lemmon-fitch.tex && pdflatex lemmon-fitch.tex && pdflatex lemmon-fitch.tex
+pdflatex dependency-and-scope.tex && pdflatex dependency-and-scope.tex && pdflatex dependency-and-scope.tex
 pdflatex SUMMARY.tex && pdflatex SUMMARY.tex
 ```
 
-Standard LaTeX only — AMS bundle, `geometry`, `array`, `listings`, `booktabs`.
+Standard LaTeX only — AMS bundle, `geometry`, `array`, `listings`, `booktabs`,
+`longtable`, `graphicx`, `placeins`, `flafter`, `bussproofs`, `tikz`, `hyperref`.
 Three passes for the manuscript because of cross-references.
 
 ---

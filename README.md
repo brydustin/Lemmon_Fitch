@@ -9,16 +9,17 @@ Translation Between Lemmon and Fitch Proofs*, together with a verified Haskell
 kernel generated from it.
 
 The original 14-page draft is preserved unchanged in
-[`reference/original-paper/`](reference/original-paper/README.md). The root paper
-and the paper under `reference/lemmon-checker-main/paper/` are later revisions.
+[`reference/original-paper/`](reference/original-paper/README.md). The paper
+under `reference/lemmon-checker-main/paper/` is a later revision.
 [`ORIGINAL_PAPER_COMPARISON.md`](ORIGINAL_PAPER_COMPARISON.md) maps the original
 claims to their formal statements and corrections.
 
-[`REPORT.pdf`](REPORT.pdf) is the narrative account of the whole development,
-written as the start of a paper: the two-layer design, the correctness
-predicates, soundness, the erasure, both constructions, the impossibility
-results, what the formalisation found, and a theory-by-theory map.
-[`REPORT.tex`](REPORT.tex) is its source.
+[`dependency-and-scope.pdf`](dependency-and-scope.pdf) is the paper, by Dustin
+Bryant and Hans Halvorson. It presents the two notations, the two maps between
+them, the impossibility results, citation graphs and scope trees, the unfolding
+construction, soundness, what the formalisation found, and a theory-by-theory
+map of both the Isabelle and the Lean development.
+[`dependency-and-scope.tex`](dependency-and-scope.tex) is its source.
 
 **What is proved.** The construction theorem holds, unconditionally, at the
 exact `HL_` types:
@@ -222,6 +223,17 @@ the public checker and translation API; Isabelle adds all implementation
 dependencies automatically. GHC is installed, and the generated module is
 compiled by the differential harness. Natural-number and integer conversions
 are public so that external callers can construct both proof representations.
+
+## The checker's proofs in Lean and Isabelle
+
+`proof-export/` turns each proof that lemmon-checker's parser reads into a
+Lean file and an Isabelle theory. For an accepted proof they prove that the
+formal rules accept it, that it is sound, and, when it is `hlPaperCorrect`,
+that it translates to a correct Fitch proof; for a rejected proof, the
+checker's verdict on each line. `sh proof-export/run.sh` exports and checks
+the checker's eval corpus and regression suite: 90 proofs, each checked by Lean
+and by Isabelle. `proof-export/lemmon-checker.patch` adds the exporter to
+lemmon-checker itself. See `proof-export/README.md`.
 
 ## The design decision that carries the development
 

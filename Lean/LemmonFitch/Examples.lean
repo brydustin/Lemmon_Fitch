@@ -142,4 +142,29 @@ theorem theorem_4_backward_fails :
 
 theorem theorem_22_delta : δ thm22FitchBad = thm22Lemmon := by decide +kernel
 
+/-! ## Existential elimination needs the same repair -/
+
+def exxG : Fm := .exi "x" (Gf (.vr "x"))
+def exyG : Fm := .exi "y" (Gf (.vr "y"))
+
+/-- Theorem 22 with ∃ in place of ∀: line 5 eliminates the existential on `a`. -/
+def exELemmon : LemmonProof :=
+  [ ⟨1, exxG, .assumption, ⦃1⦄⟩
+  , ⟨2, Ff "a", .assumption, ⦃2⦄⟩
+  , ⟨3, Gf (.nm "a"), .assumption, ⦃3⦄⟩
+  , ⟨4, exyG, .existsIntro 3, ⦃3⦄⟩
+  , ⟨5, exyG, .existsElim 1 3 4, ⦃1⦄⟩
+  , ⟨6, .conj (Ff "a") exyG, .andIntro 2 5, ⦃1, 2⦄⟩
+  , ⟨7, .impl (Ff "a") (.conj (Ff "a") exyG), .cp 2 6, ⦃1⦄⟩ ]
+
+theorem exE_source_correct : lemmonCorrect exELemmon := by decide +kernel
+
+/-- The direct translation returns a positional image that is not correct: at line 5
+the witness `a` stands in `F a`, which is in scope. -/
+theorem exE_defect :
+    (match lemmonToFitchDirect exELemmon with
+     | .inr F => decide (¬ fitchCorrect F)
+     | .inl _ => false) = true := by
+  decide +kernel
+
 end LF

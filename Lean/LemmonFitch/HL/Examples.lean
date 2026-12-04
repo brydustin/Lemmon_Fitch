@@ -71,8 +71,10 @@ theorem hl_sec2_roundtrip : hlLemmonToFitchDirect hl_sec2_lemmon = .inr hl_sec2_
 theorem hl_example_11_not_positional : (hlLemmonToFitchDirect hl_ex11).isLeft = true := by decide +kernel
 theorem hl_example_12_not_positional : (hlLemmonToFitchDirect hl_ex12).isLeft = true := by decide +kernel
 
-/-- Theorem 10: two correct Lemmon proofs with no positional Fitch image. -/
-theorem hl_theorem_10 :
+/-- Examples 11 and 12 are correct, and the direct translation rejects both.
+Theorem 10 itself, that neither has a positional Fitch image, is `hl_theorem_10`
+in `HL/Theorem10.lean`. -/
+theorem hl_direct_rejects_ex11_ex12 :
     (hlVerifiedCorrect hl_ex11 ∧ ∀ F, hlLemmonToFitchDirect hl_ex11 ≠ .inr F) ∧
     (hlVerifiedCorrect hl_ex12 ∧ ∀ F, hlLemmonToFitchDirect hl_ex12 ≠ .inr F) := by
   refine ⟨⟨hl_correct_sources.2.1, fun F h => ?_⟩, ⟨hl_correct_sources.2.2.1, fun F h => ?_⟩⟩

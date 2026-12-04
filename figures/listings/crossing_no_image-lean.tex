@@ -1,0 +1,28 @@
+theorem crossing_no_image {F : FitchProof}
+    {P : LemmonProof} {l1 l2 : PLine} {a b c d : Nat}
+    (wf : fitchWF F) (img : fitchImage F P)
+    (h1 : l1 ∈ P) (j1 : l1.justification ≠ .assumption)
+    (d1 : (a, c) ∈ l1.justification.dischargePairs)
+    (h2 : l2 ∈ P) (j2 : l2.justification ≠ .assumption)
+    (d2 : (b, d) ∈ l2.justification.dischargePairs)
+    (ab : a < b) (bc : b ≤ c) (cd : c ≤ d) : False := by
+  obtain ⟨s1, p1, hs1, a1, c1⟩ :=
+    image_subproof wf img h1 j1 d1
+  obtain ⟨s2, p2, hs2, a2, c2⟩ :=
+    image_subproof wf img h2 j2 d2
+  have r1 := subs_subrefs_proof hs1
+  have r2 := subs_subrefs_proof hs2
+  rw [a1, c1] at r1
+  rw [a2, c2] at r2
+  obtain ⟨-, ⟨fc, rc, ec⟩⟩ := subrefs_lines wf r1
+  obtain ⟨⟨fb, eb⟩, -⟩ := subrefs_lines wf r2
+  have A := (subs_span wf hs1 eb).2
+    (by simp only [a1, c1]; omega)
+  have B := (subs_span wf hs2 ec).2
+    (by simp only [a2, c2]; omega)
+  rw [a1] at A
+  rw [a2] at B
+  have e := congrArg List.getLast?
+    (is_prefix_antisym A B)
+  simp at e
+  omega

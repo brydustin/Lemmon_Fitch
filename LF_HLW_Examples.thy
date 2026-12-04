@@ -110,7 +110,10 @@ lemma hl_sec2_delta: "\<delta>\<^sub>H hl_sec2_fitch = hl_sec2_lemmon"
 lemma hl_sec2_roundtrip: "hlLemmonToFitchDirect hl_sec2_lemmon = Inr hl_sec2_fitch"
   by eval
 
-subsection \<open>Theorem 10: two correct Lemmon proofs with no positional Fitch image\<close>
+subsection \<open>Examples 11 and 12: the direct translation rejects both\<close>
+
+text \<open>Theorem 10 itself, that neither has a positional Fitch image, is
+  \<open>hl_theorem_10\<close> in \<^file>\<open>LF_HLW_Theorem10.thy\<close>.\<close>
 
 lemma hl_example_11_not_positional:
   "case hlLemmonToFitchDirect hl_ex11 of Inl _ \<Rightarrow> True | Inr _ \<Rightarrow> False"
@@ -120,7 +123,7 @@ lemma hl_example_12_not_positional:
   "case hlLemmonToFitchDirect hl_ex12 of Inl _ \<Rightarrow> True | Inr _ \<Rightarrow> False"
   by eval
 
-theorem hl_theorem_10:
+theorem hl_direct_rejects_ex11_ex12:
   "hlVerifiedCorrect hl_ex11 \<and> (\<forall>F. hlLemmonToFitchDirect hl_ex11 \<noteq> Inr F)"
   "hlVerifiedCorrect hl_ex12 \<and> (\<forall>F. hlLemmonToFitchDirect hl_ex12 \<noteq> Inr F)"
   using hl_example_11_not_positional hl_example_12_not_positional hl_correct_sources

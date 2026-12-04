@@ -33,7 +33,7 @@ theorem image_subproof {F : FitchProof} {P : LemmonProof} {l : PLine} {a c : Nat
   obtain ⟨s, hs, h1, h2⟩ := subrefs_subs_proof this
   exact ⟨s, _, hs, h1, h2⟩
 
-theorem prefix_antisymm {xs ys : List Nat} (h1 : xs <+: ys) (h2 : ys <+: xs) : xs = ys :=
+theorem is_prefix_antisym {xs ys : List Nat} (h1 : xs <+: ys) (h2 : ys <+: xs) : xs = ys :=
   h1.eq_of_length (Nat.le_antisymm h1.length_le h2.length_le)
 
 /-! ## Example 11: the discharges do not nest -/
@@ -53,7 +53,7 @@ theorem theorem_10_ex11 : ¬ ∃ F, fitchWF F ∧ fitchImage F ex11 := by
   have A := (subs_span wf hs1 e2).2 (by simp [a1, c1])
   have B := (subs_span wf hs2 e3).2 (by simp [a2, c2])
   rw [a1] at A; rw [a2] at B
-  have := prefix_antisymm A B
+  have := is_prefix_antisym A B
   simp at this
 
 /-! ## Example 12: a line trapped inside a subproof it does not depend on -/

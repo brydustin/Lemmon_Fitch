@@ -25,6 +25,23 @@ proof -
     unfolding citationOK_def by (auto simp: list_all_iff split: option.splits)
 qed
 
+text \<open>Proposition 20: a line cites only earlier lines, and only lines whose
+  subproofs all contain it.  The cited line's scope path is a prefix of the
+  citing line's, which is visibility in the scope tree.\<close>
+
+theorem proposition_20:
+  assumes "fitchWF F" and "fl \<in> set (flatten F)"
+      and "m \<in> set (fCitedLines (flRule fl))"
+  shows "m < flNum fl"
+    and "\<exists>fl'. findFL (flatten F) m = Some fl' \<and> is_prefix (flScope fl') (flScope fl)"
+proof -
+  from assms(1,2) have "citationOK F fl" by (auto simp: fitchWF_def list_all_iff)
+  with assms(3) show "m < flNum fl"
+    unfolding citationOK_def by (auto simp: list_all_iff)
+  show "\<exists>fl'. findFL (flatten F) m = Some fl' \<and> is_prefix (flScope fl') (flScope fl)"
+    by (rule citationOK_lines[OF assms])
+qed
+
 text \<open>A discharging line of the source names a subproof of any image.\<close>
 
 lemma image_subproof:
@@ -222,14 +239,8 @@ qed
 section \<open>Every check rejects only sources that have no image\<close>
 
 text \<open>Collecting the six witnesses the seven checks were built from.  Each is a
-  correct Lemmon proof that @{const lemmonToFitchDirect} rejects, and each is now
-  known to have no well-formed positional Fitch image at all --- so on these
-  sources the checker and the existence question agree exactly.
-
-  This is evidence for the converse of @{thm [source]
-  lemmonToFitchDirect_fitchWF}, not a proof of it: six sources are not all
-  sources.  The counterexample that used to refute the converse was
-  @{const premLate_fitch_alt}, and it fell to @{const concludesAtTop}.\<close>
+  correct Lemmon proof that @{const lemmonToFitchDirect} rejects, and each has no
+  well-formed positional Fitch image at all.\<close>
 
 theorem checks_reject_only_imageless_sources:
   "\<not> (\<exists>F. fitchWF F \<and> positionalImage F ex11)"
@@ -242,5 +253,50 @@ theorem checks_reject_only_imageless_sources:
         backCP_no_positional_image reused_no_positional_image
   by auto
 
+
+section \<open>The checks are sufficient, not necessary\<close>
+
+text \<open>@{thm [source] lemmonToFitchDirect_fitchWF} says a source the checks
+  accept has a well-formed positional image.  The converse fails.  In
+  @{term premMid} the assumption at line 3 is written after a derived line, is
+  never discharged and is never used.  The direct translation makes it a
+  premise and rejects it as late.  A Fitch proof may instead enclose it in a
+  subproof with an empty body that no rule cites, and that proof is a correct
+  positional image with the same premise and conclusion.\<close>
+
+definition premMid :: lemmon_proof where
+  "premMid =
+     [ ProofLine 1 Pf Assumption {1}
+     , ProofLine 2 (Disj Pf Rf) (OrIntroL 1) {1}
+     , ProofLine 3 Qf Assumption {3}
+     , ProofLine 4 (Disj Pf Rf) (OrIntroL 1) {1} ]"
+
+definition premMid_image :: fitch_proof where
+  "premMid_image =
+     [ FLine 1 Pf FPremise
+     , FLine 2 (Disj Pf Rf) (FOrIntroL 1)
+     , FSub (Subproof 3 Qf [])
+     , FLine 4 (Disj Pf Rf) (FOrIntroL 1) ]"
+
+theorem direct_checks_not_necessary:
+  "lemmonCorrect premMid"
+  "lemmonToFitchDirect premMid = Inl (PremiseLate 3 2)"
+  "fitchCorrect premMid_image"
+  "positionalImage premMid_image premMid"
+  "fitchPremises premMid_image = [Pf]"
+  "fitchConclusion premMid_image = conclusion premMid"
+  by eval+
+
+corollary direct_translation_incomplete:
+  "\<exists>P. lemmonCorrect P \<and> (\<exists>F. fitchWF F \<and> positionalImage F P)
+       \<and> (\<nexists>F. lemmonToFitchDirect P = Inr F)"
+proof (intro exI conjI)
+  show "lemmonCorrect premMid" by (rule direct_checks_not_necessary)
+  show "fitchWF premMid_image"
+    using direct_checks_not_necessary(3) by (simp add: fitchCorrect_def)
+  show "positionalImage premMid_image premMid" by (rule direct_checks_not_necessary(4))
+  show "\<nexists>F. lemmonToFitchDirect premMid = Inr F"
+    by (simp add: direct_checks_not_necessary(2))
+qed
 
 end

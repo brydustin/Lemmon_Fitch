@@ -249,7 +249,7 @@ counterparts of the compact definitions, written Fitch-to-Lemmon through
 
 ### T5 — Manuscript reconciliation (closes G8)
 
-Walk `lemmon-fitch.tex` against the final theorem statements: hypotheses,
+Walk `dependency-and-scope.tex` against the final theorem statements: hypotheses,
 types, and the retained corrections to Theorem 4, Conjecture 26, graph
 orientation, and the image/laminarity claims. The existing 49-identifier check
 is name resolution, not mathematical coverage, and is not the acceptance test.

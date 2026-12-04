@@ -28,6 +28,7 @@ theory Lemmon_Fitch
     LF_HLW_Fitch
     LF_HLW_Scope
     LF_HLW_Semantics
+    LF_HLW_Checker_Sound
     LF_HLW_Fitch_Semantics
     LF_HLW_DNF
     LF_HLW_Translate
@@ -48,6 +49,7 @@ theory Lemmon_Fitch
     LF_HLW_Fresh
     LF_HLW_Erasure
     LF_HLW_Construct
+    LF_HLW_Theorem4
     LF_HLW_Theorem10
     LF_HLW_Examples
     LF_HLW_Delta
@@ -55,6 +57,12 @@ theory Lemmon_Fitch
     LF_HLW_Report
     LF_Conjecture27
     LF_Theorem10
+    LF_Round_Trip
+    LF_Construction_Examples
+    LF_Unfolding_Cost
+    LF_Graph
+    LF_Citation_Graph
+    LF_Scope_Tree
 begin
 
 text \<open>This theory intentionally contains no new definitions or theorems.
@@ -93,7 +101,8 @@ text \<open>The authoritative checker is also connected to its standard
   semantics.  @{thm hlRuleOK_sound} covers all twenty-one rule branches,
   @{thm hlVerifiedCorrect_line_sound} composes cited lines by well-founded
   induction, and @{thm hlVerifiedCorrect_sound} takes true open premises to a
-  true conclusion.  These are logical theorems rather than executable
+  true conclusion.  @{thm hlCorrect_sound} is the same statement for the
+  supplied checker alone.  These are logical theorems rather than executable
   constants, so they certify the generated checker without appearing as
   runtime functions in the export below.\<close>
 

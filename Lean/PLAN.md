@@ -67,3 +67,11 @@ unchecked item, port it, `lake build` clean, tick it here, add a DIARY.md line.
 - [x] HL/Faithful.lean <- LF_HLW_Faithful.thy
 - [x] HL/Construct.lean + ConstructScope.lean + ConstructCorrect.lean <- LF_HLW_Construct.thy
 - [x] HL/Theorem4.lean <- LF_HLW_Theorem4.thy
+
+## Beyond the port (Lean first, then mirrored in Isabelle)
+
+- [x] RoundTrip.lean -> LF_Round_Trip.thy (Lean done; Isabelle mirror done)
+- [x] Graph.lean -> LF_Graph.thy (Lean done; Isabelle mirror done)
+- [x] CitationGraph.lean -> LF_Citation_Graph.thy (Lean done; Isabelle mirror done)
+- [x] ScopeTree.lean -> LF_Scope_Tree.thy (Lean done; Isabelle mirror done)
+

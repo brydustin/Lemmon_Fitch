@@ -1,0 +1,33 @@
+theorem crossing_no_image:
+  assumes wf: "fitchWF F" and img: "fitchImage F P"
+    and l1: "l1 ∈ set P" "justification l1 ≠ Assumption"
+      "(a, c) ∈ set (dischargePairs (justification l1))"
+    and l2: "l2 ∈ set P" "justification l2 ≠ Assumption"
+      "(b, d) ∈ set (dischargePairs (justification l2))"
+    and ord: "a < b" "b ≤ c" "c ≤ d"
+  shows False
+proof -
+  from image_subproof [OF wf img l1] obtain s1 p1
+    where s1: "(s1, p1) ∈ set (subs F)"
+      "subAssumeLine s1 = a" "subLastLine s1 = c"
+    by blast
+  from image_subproof [OF wf img l2] obtain s2 p2
+    where s2: "(s2, p2) ∈ set (subs F)"
+      "subAssumeLine s2 = b" "subLastLine s2 = d"
+    by blast
+  from subs_subrefs_proof [OF s1(1)] s1(2,3)
+  have r1: "((a, c), p1) ∈ set (subrefs F)" by simp
+  from subs_subrefs_proof [OF s2(1)] s2(2,3)
+  have r2: "((b, d), p2) ∈ set (subrefs F)" by simp
+  from subrefs_lines [OF wf r1] obtain fc rc
+    where ec: "FL c fc rc (p1 @ [a]) ∈ set (flatten F)"
+    by blast
+  from subrefs_lines [OF wf r2] obtain fb
+    where eb: "FL b fb FAssume (p2 @ [b]) ∈ set (flatten F)"
+    by blast
+  from subs_span [OF wf s1(1) eb] s1(2,3) ord
+  have A: "is_prefix (p1 @ [a]) (p2 @ [b])" by simp
+  from subs_span [OF wf s2(1) ec] s2(2,3) ord
+  have B: "is_prefix (p2 @ [b]) (p1 @ [a])" by simp
+  from is_prefix_antisym [OF A B] ord(1) show False by simp
+qed

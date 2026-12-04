@@ -479,7 +479,8 @@ theorem hl_theorem_10_ex12 : ¬ ∃ F, hlFitchNestedWellFormed F ∧ hlFitchImag
   exact hlFitchNestingFrom_no_cite_into_box F wf.1 wf.2.2.2.1 (by simp) box ht
     (by rw [m.1]; decide) (m := 3) (by rw [r]; simp [hlFitchCitedLines]) (by decide) (by decide)
 
-theorem hl_theorem_10_exact :
+/-- Theorem 10: two correct Lemmon proofs with no positional Fitch image. -/
+theorem hl_theorem_10 :
     (hlVerifiedCorrect hl_ex11 ∧ ¬ ∃ F, hlFitchNestedWellFormed F ∧ hlFitchImage F hl_ex11) ∧
     (hlVerifiedCorrect hl_ex12 ∧ ¬ ∃ F, hlFitchNestedWellFormed F ∧ hlFitchImage F hl_ex12) :=
   ⟨⟨hl_correct_sources.2.1, hl_theorem_10_ex11⟩, ⟨hl_correct_sources.2.2.1, hl_theorem_10_ex12⟩⟩

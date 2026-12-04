@@ -37,3 +37,4 @@ output/
 # Packaging output; regenerate with zip -r Isabelle_Lemmon_Fitch.zip Isabelle_Lemmon_Fitch
 Email_This.zip
 Isabelle_Lemmon_Fitch.zip
+proof-export/build/
