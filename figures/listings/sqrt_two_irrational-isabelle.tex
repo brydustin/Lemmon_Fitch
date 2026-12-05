@@ -1,0 +1,10 @@
+theorem sqrt_two_irrational: "∄x m :: nat. x ≠ 0 ∧ m * m = 2 * (x * x)"
+proof -
+  have "hlModelEntails natModel (hlOpenPremises source) (the (hlConclusion source))"
+    using sound [OF natModel_standard] unfolding open_premises conclusion by simp
+  then have "hlSatisfies natModel (λ_. 0) (the (hlConclusion source))"
+    using premises_hold unfolding hlModelEntails_def by blast
+  then have "∀x :: nat. (∀m. m * m ≠ 2 * (x * x)) ∨ x = 0"
+    unfolding conclusion by (simp add: natModel_def)
+  then show ?thesis by blast
+qed

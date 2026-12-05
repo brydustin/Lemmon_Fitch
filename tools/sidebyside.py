@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "figures", "listings")
 
 SYMBOLS = {
-    "in": "∈", "notin": "∉", "noteq": "≠", "le": "≤", "ge": "≥", "and": "∧",
+    "in": "∈", "notin": "∉", "nexists": "∄", "noteq": "≠", "le": "≤", "ge": "≥", "and": "∧",
     "or": "∨", "not": "¬", "exists": "∃", "forall": "∀", "longrightarrow": "⟶",
     "Longrightarrow": "⟹", "Rightarrow": "⇒", "rightarrow": "→", "lambda": "λ",
     "open": "‹", "close": "›", "langle": "⟨", "rangle": "⟩",

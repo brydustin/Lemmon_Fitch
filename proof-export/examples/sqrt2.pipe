@@ -1,0 +1,87 @@
+1|1|∀x∀y(Sxy ∧ ∃zDzy → ∃wDwx)|A
+2|2|∀x∀y∀z(Dyx ∧ Sxz → ∃u∃n(Syu ∧ Dun ∧ Dnz))|A
+3|3|∀x∀y∀z(Dxz ∧ Dyz → x=y)|A
+4|4|∀x∀y(Dxy ∧ ¬Zy → Lxy ∧ ¬Zx)|A
+5|5|∀x(∃m∃u∃n(Smu ∧ Sxn ∧ Dnu ∧ ¬Zx) → ∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyx)) → ¬∃x∃m∃u∃n(Smu ∧ Sxn ∧ Dnu ∧ ¬Zx)|A
+6|6|∃m∃u∃n(Smu ∧ Sqn ∧ Dnu ∧ ¬Zq)|A
+7|7|∃u∃n(Spu ∧ Sqn ∧ Dnu ∧ ¬Zq)|A
+8|8|∃n(Spa ∧ Sqn ∧ Dna ∧ ¬Zq)|A
+9|9|Spa ∧ Sqb ∧ Dba ∧ ¬Zq|A
+9|10|Spa ∧ Sqb ∧ Dba|9 ∧E
+9|11|¬Zq|9 ∧E
+9|12|Spa ∧ Sqb|10 ∧E
+9|13|Dba|10 ∧E
+9|14|Spa|12 ∧E
+9|15|Sqb|12 ∧E
+1|16|∀y(Spy ∧ ∃zDzy → ∃wDwp)|1 ∀E
+1|17|Spa ∧ ∃zDza → ∃wDwp|16 ∀E
+9|18|∃zDza|13 ∃I
+9|19|Spa ∧ ∃zDza|14,18 ∧I
+1,9|20|∃wDwp|17,19 MP
+21|21|Drp|A
+2|22|∀y∀z(Dyp ∧ Spz → ∃u∃n(Syu ∧ Dun ∧ Dnz))|2 ∀E
+2|23|∀z(Drp ∧ Spz → ∃u∃n(Sru ∧ Dun ∧ Dnz))|22 ∀E
+2|24|Drp ∧ Spa → ∃u∃n(Sru ∧ Dun ∧ Dna)|23 ∀E
+9,21|25|Drp ∧ Spa|21,14 ∧I
+2,9,21|26|∃u∃n(Sru ∧ Dun ∧ Dna)|24,25 MP
+27|27|∃n(Src ∧ Dcn ∧ Dna)|A
+28|28|Src ∧ Dcd ∧ Dda|A
+28|29|Src ∧ Dcd|28 ∧E
+28|30|Dda|28 ∧E
+28|31|Src|29 ∧E
+28|32|Dcd|29 ∧E
+3|33|∀y∀z(Ddz ∧ Dyz → d=y)|3 ∀E
+3|34|∀z(Ddz ∧ Dbz → d=b)|33 ∀E
+3|35|Dda ∧ Dba → d=b|34 ∀E
+9,28|36|Dda ∧ Dba|30,13 ∧I
+3,9,28|37|d=b|35,36 MP
+3,9,28|38|Dcb|32,37 =E
+1|39|∀y(Sqy ∧ ∃zDzy → ∃wDwq)|1 ∀E
+1|40|Sqb ∧ ∃zDzb → ∃wDwq|39 ∀E
+3,9,28|41|∃zDzb|38 ∃I
+3,9,28|42|Sqb ∧ ∃zDzb|15,41 ∧I
+1,3,9,28|43|∃wDwq|40,42 MP
+44|44|Dsq|A
+4|45|∀y(Dsy ∧ ¬Zy → Lsy ∧ ¬Zs)|4 ∀E
+4|46|Dsq ∧ ¬Zq → Lsq ∧ ¬Zs|45 ∀E
+9,44|47|Dsq ∧ ¬Zq|44,11 ∧I
+4,9,44|48|Lsq ∧ ¬Zs|46,47 MP
+4,9,44|49|Lsq|48 ∧E
+4,9,44|50|¬Zs|48 ∧E
+2|51|∀y∀z(Dyq ∧ Sqz → ∃u∃n(Syu ∧ Dun ∧ Dnz))|2 ∀E
+2|52|∀z(Dsq ∧ Sqz → ∃u∃n(Ssu ∧ Dun ∧ Dnz))|51 ∀E
+2|53|Dsq ∧ Sqb → ∃u∃n(Ssu ∧ Dun ∧ Dnb)|52 ∀E
+9,44|54|Dsq ∧ Sqb|44,15 ∧I
+2,9,44|55|∃u∃n(Ssu ∧ Dun ∧ Dnb)|53,54 MP
+56|56|∃n(Sse ∧ Den ∧ Dnb)|A
+57|57|Sse ∧ Def ∧ Dfb|A
+57|58|Sse ∧ Def|57 ∧E
+57|59|Dfb|57 ∧E
+57|60|Sse|58 ∧E
+57|61|Def|58 ∧E
+3|62|∀y∀z(Dfz ∧ Dyz → f=y)|3 ∀E
+3|63|∀z(Dfz ∧ Dcz → f=c)|62 ∀E
+3|64|Dfb ∧ Dcb → f=c|63 ∀E
+3,9,28,57|65|Dfb ∧ Dcb|59,38 ∧I
+3,9,28,57|66|f=c|64,65 MP
+3,9,28,57|67|Dec|61,66 =E
+28,57|68|Src ∧ Sse|31,60 ∧I
+3,9,28,57|69|Src ∧ Sse ∧ Dec|68,67 ∧I
+3,4,9,28,44,57|70|Src ∧ Sse ∧ Dec ∧ ¬Zs|69,50 ∧I
+3,4,9,28,44,57|71|∃n(Src ∧ Ssn ∧ Dnc ∧ ¬Zs)|70 ∃I
+3,4,9,28,44,57|72|∃u∃n(Sru ∧ Ssn ∧ Dnu ∧ ¬Zs)|71 ∃I
+3,4,9,28,44,57|73|∃m∃u∃n(Smu ∧ Ssn ∧ Dnu ∧ ¬Zs)|72 ∃I
+3,4,9,28,44,57|74|∃m∃u∃n(Smu ∧ Ssn ∧ Dnu ∧ ¬Zs) ∧ Lsq|73,49 ∧I
+3,4,9,28,44,57|75|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|74 ∃I
+3,4,9,28,44,56|76|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|56,57,75 ∃E
+2,3,4,9,28,44|77|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|55,56,76 ∃E
+1,2,3,4,9,28|78|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|43,44,77 ∃E
+1,2,3,4,9,27|79|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|27,28,78 ∃E
+1,2,3,4,9,21|80|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|26,27,79 ∃E
+1,2,3,4,9|81|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|20,21,80 ∃E
+1,2,3,4,8|82|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|8,9,81 ∃E
+1,2,3,4,7|83|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|7,8,82 ∃E
+1,2,3,4,6|84|∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|6,7,83 ∃E
+1,2,3,4|85|∃m∃u∃n(Smu ∧ Sqn ∧ Dnu ∧ ¬Zq) → ∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyq)|6,84 CP
+1,2,3,4|86|∀x(∃m∃u∃n(Smu ∧ Sxn ∧ Dnu ∧ ¬Zx) → ∃y(∃m∃u∃n(Smu ∧ Syn ∧ Dnu ∧ ¬Zy) ∧ Lyx))|85 ∀I
+1,2,3,4,5|87|¬∃x∃m∃u∃n(Smu ∧ Sxn ∧ Dnu ∧ ¬Zx)|5,86 MP

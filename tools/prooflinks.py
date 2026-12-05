@@ -19,6 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAPER = os.path.join(ROOT, "dependency-and-scope.tex")
 OUT = os.path.join(ROOT, "prooflinks.tex")
 REPO = "https://github.com/brydustin/Lemmon_Fitch/blob"
+EXAMPLES = "proof-export/examples"     # the theories of session Lemmon_Fitch_Examples
 
 # Isabelle names whose Lean name differs other than by camel case.
 LEAN_NAME = {
@@ -52,9 +53,10 @@ LEAN_CONSTR = re.compile(r"^\s*\|\s*([a-zA-Z_][A-Za-z0-9_']*)")
 
 def isabelle_decls():
     decls = defaultdict(list)          # name -> [(theory, line)]
-    for f in sorted(os.listdir(ROOT)):
-        if not f.endswith(".thy"):
-            continue
+    files = [f for f in sorted(os.listdir(ROOT)) if f.endswith(".thy")]
+    files += [f"{EXAMPLES}/{f}" for f in sorted(os.listdir(os.path.join(ROOT, EXAMPLES)))
+              if f.endswith(".thy")]
+    for f in files:
         thy = f[:-4]
         in_datatype = False
         with open(os.path.join(ROOT, f), encoding="utf-8") as h:
@@ -84,7 +86,8 @@ def isabelle_decls():
 def lean_decls():
     decls = defaultdict(list)          # short name -> [(path, line, full)]
     base = os.path.join(ROOT, "Lean")
-    for d, _, files in os.walk(os.path.join(base, "LemmonFitch")):
+    for d, _, files in [w for lib in ("LemmonFitch", "Examples")
+                        for w in os.walk(os.path.join(base, lib))]:
         for f in sorted(files):
             if not f.endswith(".lean"):
                 continue

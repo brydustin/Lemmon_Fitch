@@ -1,5 +1,9 @@
 name = "LemmonFitch"
-defaultTargets = ["LemmonFitch"]
+defaultTargets = ["LemmonFitch", "Examples"]
 
 [[lean_lib]]
 name = "LemmonFitch"
+
+# Proofs from lemmon-checker, exported by proof-export/, and what follows from them.
+[[lean_lib]]
+name = "Examples"

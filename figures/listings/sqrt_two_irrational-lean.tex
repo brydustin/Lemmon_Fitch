@@ -1,0 +1,4 @@
+theorem sqrt_two_irrational : ¬ ∃ x m : Nat, x ≠ 0 ∧ m * m = 2 * (x * x) := by
+  have h := sound natModel natModel_standard (fun _ => 0) (premises_hold _)
+  simp [hlSatisfies, hlDenoteTerm, hupd, natModel] at h
+  exact fun ⟨x, m, hx, hm⟩ => hx (h x m hm)

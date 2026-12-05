@@ -42,6 +42,7 @@
     {⟩}{{$\rangle$}}1 {∧}{{$\wedge$}}1 {¬}{{$\neg$}}1 {∃}{{$\exists$}}1
     {∀}{{$\forall$}}1 {⟶}{{$\longrightarrow$}}2 {⟹}{{$\Longrightarrow$}}2
     {→}{{$\to$}}1 {⟪}{{$\langle\!\langle$}}1 {⟫}{{$\rangle\!\rangle$}}1 {α}{{$\alpha$}}1
+    {∄}{{$\nexists$}}1 {λ}{{$\lambda$}}1 {∨}{{$\vee$}}1
 }
 
 \theoremstyle{plain}
@@ -2407,7 +2408,9 @@ settings, and every maintained theory is explicitly imported by the cap, so
 processing the cap checks all of it. Of the 1{,}469 results, 141 are settled by
 evaluation on concrete witnesses --- the counterexamples and the regression
 suites --- and the rest by proof. Isabelle 2025-2; only \isa{HOL} and
-\isa{HOL-Library} are required, and no Archive of Formal Proofs entry.
+\isa{HOL-Library} are required, and no Archive of Formal Proofs entry. The two theories of Section~\ref{sec:sqrt2} are not imported by the cap. They
+form the child session \isa{Lemmon\ubrk{}Fitch\ubrk{}Examples}, which
+processes in about five seconds once \isa{Lemmon\ubrk{}Fitch} is built.
 
 \subsection{The Lean development}\label{sec:lean}
 
@@ -2609,6 +2612,82 @@ about the concrete proof are settled by \lean{decide +kernel} in Lean and by
 also rest on a code generator. The patch
 \thy{proof-export/lemmon-checker.patch} adds the program to the checker's own
 repository.
+
+\subsection{From a certificate to a theorem}\label{sec:sqrt2}
+
+A certificate proves that the conclusion of a proof follows from its premises
+in every standard interpretation. In an interpretation where the premises are
+true, the conclusion is then true as well, and the certificate gives a theorem
+about that interpretation. The proof \thy{proof-export/examples/sqrt2.pipe}
+does this for the irrationality of $\sqrt2$.
+
+The checker's terms are variables and constants, with no function symbols, so
+the proof writes arithmetic with relations. $Sxy$ says that $y=x^2$, $Dxy$ that
+$y=2x$, $Lxy$ that $x<y$, and $Zx$ that $x=0$. Write $\varphi(x)$ for
+$\exists m\exists u\exists n(Smu\wedge Sxn\wedge Dnu\wedge\neg Zx)$, which says
+that $m^2=2x^2$ for some $m$, and $x\neq0$. The five premises are facts about
+the natural numbers.
+\begin{enumerate}
+\item $\forall x\forall y(Sxy\wedge\exists z Dzy\to\exists w Dwx)$. If $x^2$ is
+  even, so is $x$.
+\item $\forall x\forall y\forall z(Dyx\wedge Sxz\to\exists u\exists
+  n(Syu\wedge Dun\wedge Dnz))$. If $x=2y$, then $x^2=2(2y^2)$.
+\item $\forall x\forall y\forall z(Dxz\wedge Dyz\to x=y)$. Halving is unique.
+\item $\forall x\forall y(Dxy\wedge\neg Zy\to Lxy\wedge\neg Zx)$. Half of a
+  nonzero number is smaller than it, and nonzero.
+\item $\forall x(\varphi(x)\to\exists y(\varphi(y)\wedge Lyx))\to\neg\exists
+  x\,\varphi(x)$. Infinite descent: if every solution has a smaller solution,
+  there is none.
+\end{enumerate}
+The conclusion is $\neg\exists x\,\varphi(x)$. The proof has 87 lines and
+follows the usual argument. If $m^2=2x^2$, then $m$ is even, say $m=2r$, so
+$x^2=2r^2$ and $x$ is even, say $x=2s$. Then $r^2=2s^2$ and $0<s<x$, so every
+solution has a smaller one, and the fifth premise gives the conclusion. The
+proof uses ten of the twenty-one rules (A, MP, CP, $\wedge$I, $\wedge$E,
+$\forall$I, $\forall$E, $\exists$I, $\exists$E, and =E), and the script
+\thy{proof-export/examples/sqrt2.py} writes it, computing the dependency sets
+from the rules. The checker accepts it, it is \isa{hlPaperCorrect}, and its Lean
+and Isabelle certificates check.
+
+The interpretation \isa{natModel} takes the natural numbers as its domain and
+the relations above as its predicates, and it is standard. The theorem
+\isa{premises\ubrk{}hold} proves the five premises true in it. In Lean the first
+follows from the parity of a square modulo two, the second and third by
+arithmetic, and the fifth by strong induction. In Isabelle the simplifier
+proves the second to the fourth, and the fifth is proved by induction on
+\isa{less}. Then \isa{sound} gives the theorem.
+
+\begin{proposition}[\isa{sqrt\ubrk{}two\ubrk{}irrational}]\label{prop:sqrt2}
+There are no natural numbers $m$ and $x$ with $x\neq0$ and $m^2=2x^2$.
+\formal{sqrt_two_irrational}
+\end{proposition}
+
+\begin{figure}[t]
+\begin{minipage}[t]{0.47\textwidth}
+\textbf{Lean}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={theorem,have,simp,at,exact,fun}]{figures/listings/sqrt_two_irrational-lean.tex}
+\end{minipage}%
+\hfill
+\begin{minipage}[t]{0.51\textwidth}
+\textbf{Isabelle}
+\lstinputlisting[style=formal,breaklines=true,breakindent=2em,morekeywords={theorem,proof,have,then,show,using,unfolding,by,qed}]{figures/listings/sqrt_two_irrational-isabelle.tex}
+\end{minipage}
+\caption{Proposition~\ref{prop:sqrt2} in Lean (left) and in Isabelle (right).
+Each applies the theorem \isa{sound} of the certificate for \thy{sqrt2.pipe}
+to \isa{natModel}.}
+\label{fig:sqrt2}
+\end{figure}
+
+Figure~\ref{fig:sqrt2} gives the two proofs, from
+\thy{Lean/\brk{}Examples/\brk{}Sqrt2.lean} and
+\thy{proof-export/\brk{}examples/\brk{}Sqrt2.thy}. The
+certificates are in the Lean
+library \thy{Examples} and in the Isabelle session
+\isa{Lemmon\ubrk{}Fitch\ubrk{}Examples}, a child of \isa{Lemmon\ubrk{}Fitch}, so
+they are checked with the rest of the development. The Lean theorem depends on
+no axioms beyond Lean's three standard ones. The script
+\thy{proof-export/examples/make.sh} writes the proof and both certificates
+again and checks them.
 
 \section{What kind of equivalence is this?}\label{sec:equivalence}
 

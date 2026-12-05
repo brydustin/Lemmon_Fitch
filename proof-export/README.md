@@ -71,6 +71,22 @@ only the Isabelle theories, and with neither it writes both):
 and for Isabelle, put a `ROOT` like the one `run.sh` writes in
 `OUTDIR/isabelle` and run `isabelle build -d . -d OUTDIR/isabelle Checked_Proofs`.
 
+## From a certificate to a theorem: the square root of two
+
+`examples/sqrt2.pipe` is an 87-line Lemmon proof, written by `examples/sqrt2.py`,
+that no x ≠ 0 and m satisfy m² = 2x², from five facts about the natural numbers
+written with relations (the checker has no function symbols). Its certificates
+are `Lean/Examples/ProofSqrt2.lean` and `examples/ProofSqrt2.thy`.
+`Lean/Examples/Sqrt2.lean` and `examples/Sqrt2.thy` interpret the premises in
+the natural numbers, prove them true there, and apply `sound`, which gives
+
+    theorem sqrt_two_irrational : ¬ ∃ x m : Nat, x ≠ 0 ∧ m * m = 2 * (x * x)
+
+in both systems. The Lean files are the library `Examples` of `Lean/`; the
+Isabelle theories are the session `Lemmon_Fitch_Examples`, a child of
+`Lemmon_Fitch`. `sh proof-export/examples/make.sh` writes the proof and both
+certificates again and checks them.
+
 ## In lemmon-checker
 
     sh proof-export/patch.sh
