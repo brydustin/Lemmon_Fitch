@@ -15,11 +15,17 @@ under `reference/lemmon-checker-main/paper/` is a later revision.
 claims to their formal statements and corrections.
 
 [`dependency-and-scope.pdf`](dependency-and-scope.pdf) is the paper, by Dustin
-Bryant and Hans Halvorson. It presents the two notations, the two maps between
-them, the impossibility results, citation graphs and scope trees, the unfolding
-construction, soundness, what the formalisation found, and a theory-by-theory
-map of both the Isabelle and the Lean development.
+Bryant and Hans Halvorson, prepared for *Studia Logica* with the Springer Nature
+template ([`sn-jnl.cls`](sn-jnl.cls)). It presents the two notations, the two
+maps between them, the obstructions to a positional translation, sharing in the
+derivation graph, the unfolding construction with its renaming repair, and the
+generalised-inverse picture. Each result links to its Isabelle and Lean
+statements at commit `12fad6e`, and an appendix lists the names.
 [`dependency-and-scope.tex`](dependency-and-scope.tex) is its source.
+[`paper-notes/`](paper-notes/) holds the outline and a referee-style review of
+the previous draft with the changes made in response. The earlier 48-page long
+version, with Haskell listings and a theory-by-theory map, is at commit
+`12fad6e`.
 
 **What is proved.** The construction theorem holds, unconditionally, at the
 exact `HL_` types:

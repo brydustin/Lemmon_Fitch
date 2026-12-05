@@ -112,8 +112,8 @@ writes the same files as ours. Rerun it after changing the exporter.
 - `SuiteExport.hs`: the program for the regression suite. `run.sh` compiles a
   copy of `Tests.hs` renamed to the module `Tests`.
 - `patch.sh`, `lemmon-checker.patch`: the exporter as a change to lemmon-checker.
-- `../tools/export_listings.py`: the listings of Section 9.7 of the paper, from
-  the exporter's output.
+- `../tools/export_listings.py`: listings of the exporter's output, used by the
+  long version of the paper (commit `12fad6e`).
 
 ## What the theorems rest on
 
