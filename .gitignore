@@ -38,3 +38,6 @@ output/
 Email_This.zip
 Isabelle_Lemmon_Fitch.zip
 proof-export/build/
+
+# --- Submission bundle (tools/make_submission.py) -----------------------------
+submission/

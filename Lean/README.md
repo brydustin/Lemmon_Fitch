@@ -57,3 +57,5 @@ log.
 | Proposition 20, corrected (and the literal statement fails) | `proposition_20_graph`, `proposition_20_literal_fails` | `LemmonFitch/ScopeTree.lean` |
 | Unfolding a tree, sharing, exponential growth | `Graph.tree_unfold_perm`, `Graph.shared_not_nodup`, `Graph.ladder_unfold_size` | `LemmonFitch/Graph.lean` |
 | Crossing discharges have no image; correct Lemmon proofs with 2n+5 lines whose checked translation has 2^(n+1)+3 lines | `crossing_no_image`, `doubling_translation_size` | `LemmonFitch/UnfoldingCost.lean` |
+| A positional image passes every test of the direct translation but the two on undischarged assumptions; with those assumptions first, the direct translation is complete for positional images | `image_passes_box_tests`, `direct_complete`, `positional_image_iff_direct` | `LemmonFitch/PositionalComplete.lean` |
+| Under general subproofs: a correct Lemmon proof with a correct direct translation has no positional image; the proof of Theorem 22 has one, but none in the strict form | `sharedInstance_direct`, `sharedInstance_no_general_image`, `thm22_general_image`, `thm22_no_strict_image` | `LemmonFitch/GeneralSubproof.lean` |

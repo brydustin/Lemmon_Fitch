@@ -373,3 +373,8 @@ Minor comments: the abstract is shorter; identifiers are out of the prose;
 labels no longer collide; the Sec 8 summary carries the qualifications. Left
 for the authors: Bryant's affiliation, the corresponding author and email,
 funding, author contributions, and consent for the student proofs.
+
+Title page (2026-12-05): Bryant's affiliation is Independent, USA; neither author
+is marked corresponding; both ORCID iDs are on the title page (Bryant
+0000-0001-9876-3804, Halvorson 0000-0003-3022-2344). Still open: funding,
+author contributions, and consent for the student proofs.

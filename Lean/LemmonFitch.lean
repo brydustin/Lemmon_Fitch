@@ -22,6 +22,8 @@ import LemmonFitch.Graph
 import LemmonFitch.CitationGraph
 import LemmonFitch.ScopeTree
 import LemmonFitch.UnfoldingCost
+import LemmonFitch.PositionalComplete
+import LemmonFitch.GeneralSubproof
 import LemmonFitch.HL.Formula
 import LemmonFitch.HL.ISet
 import LemmonFitch.HL.HLW

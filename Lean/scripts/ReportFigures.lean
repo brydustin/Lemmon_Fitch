@@ -97,6 +97,18 @@ partial def fitchRows (d : Nat) : List FItem → String
 def fitch (F : FitchProof) : String :=
   "\\begin{fitchproof}\n" ++ fitchRows 0 F ++ "\\end{fitchproof}\n"
 
+/-- A general subproof opens with its name in a box. -/
+partial def genRows (d : Nat) : List GenItem → String
+  | [] => ""
+  | .line n φ r :: rest => s!"{n} & {bars d}{math φ} & {rule r} \\\\\n" ++ genRows d rest
+  | .asm a φ body :: rest =>
+      s!"{a} & {bars (d + 1)}{math φ} & Assume \\\\\n" ++ genRows (d + 1) body ++ genRows d rest
+  | .gen a body :: rest =>
+      s!" & {bars (d + 1)}\\fbox\{${ident a}$} & \\\\\n" ++ genRows (d + 1) body ++ genRows d rest
+
+def general (G : GenProof) : String :=
+  "\\begin{fitchproof}\n" ++ genRows 0 G ++ "\\end{fitchproof}\n"
+
 /-- A derivation tree in `bussproofs`: discharged leaves in brackets, each leaf
 labelled with its line, each discharge with the label it closes. -/
 partial def tree : Deriv → String
@@ -139,6 +151,8 @@ def out : List (String × String) :=
   , ("premMid-tree", fitch premMidTree)
   , ("thm22-lemmon", lemmon thm22Lemmon), ("thm22-fitch-bad", fitch thm22FitchBad)
   , ("thm22-fitch-tree", fitch thm22FitchTree), ("thm22-fitch-good", fitch thm22FitchGood)
+  , ("shared-lemmon", lemmon sharedInstance), ("shared-fitch", fitch sharedInstanceFitch)
+  , ("thm22-general", general thm22General)
   , ("exE-lemmon", lemmon exELemmon)
   , ("exE-fitch-bad", match lemmonToFitchDirect exELemmon with | .inr F => fitch F | .inl _ => "")
   , ("exE-fitch-tree", match lemmonToFitchChecked exELemmon with | .inr (_, F) => fitch F | .inl _ => "")

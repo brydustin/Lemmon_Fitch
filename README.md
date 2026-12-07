@@ -22,6 +22,9 @@ derivation graph, the unfolding construction with its renaming repair, and the
 generalised-inverse picture. Each result links to its Isabelle and Lean
 statements at commit `12fad6e`, and an appendix lists the names.
 [`dependency-and-scope.tex`](dependency-and-scope.tex) is its source.
+`python3 tools/make_submission.py` writes `submission/`: the source as one
+`.tex` file with nothing input, `sn-jnl.cls`, the icon, the PDF, and a zip of
+these for Editorial Manager. It checks that the bundle compiles to the same PDF.
 [`paper-notes/`](paper-notes/) holds the outline and a referee-style review of
 the previous draft with the changes made in response. The earlier 48-page long
 version, with Haskell listings and a theory-by-theory map, is at commit
@@ -119,6 +122,8 @@ finished processing in jEdit, its Haskell and SML outputs appear below
 | `LF_Conjecture.thy` | corrected compact Conjecture 26 with both eigenconstant repairs |
 | `LF_Conjecture27.thy` | compact citation-preserving Conjectures 27 and 28, refuted; Definition 9 as the predicate `positionalImage` |
 | `LF_Theorem10.thy` | Theorem 10 as the paper states it: Examples 11 and 12 have no positional Fitch image |
+| `LF_Positional_Complete.thy` | every positional image passes the direct translation's tests but the two on undischarged assumptions; with those assumptions first, the direct translation finds a positional image whenever one exists |
+| `LF_General_Subproof.thy` | universal introduction by a general subproof: a correct Lemmon proof with a correct direct translation has no positional image under Fitch's restriction; the proof of Theorem 22 has one, but none when the name may occur nowhere outside its subproof |
 | `LF_HLW_Report.thy` | executable per-line reports and agreement with the exact checker |
 | `Lemmon_Fitch.thy` | cap theory importing the complete development and generating Haskell and SML |
 

@@ -60,6 +60,8 @@ theory Lemmon_Fitch
     LF_Round_Trip
     LF_Construction_Examples
     LF_Unfolding_Cost
+    LF_Positional_Complete
+    LF_General_Subproof
     LF_Graph
     LF_Citation_Graph
     LF_Scope_Tree

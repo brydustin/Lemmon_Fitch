@@ -15,6 +15,10 @@
 \usepackage{array}
 \usepackage{booktabs}
 \usepackage{longtable}
+% sn-jnl.cls defines \orcidlogo as an EPS file it does not ship, and orcidlink
+% 1.1 and later refuse to redefine it; clear it so orcidlink can draw the logo.
+\let\orcidlogo\relax
+\usepackage{orcidlink}
 \usepackage{bussproofs}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,calc}
@@ -82,9 +86,10 @@
 \title[Dependency and Scope]{Dependency and Scope: On the Translation Between
 Lemmon and Fitch Proofs}
 
-\author{\fnm{Dustin} \sur{Bryant}}
-\author[1]{\fnm{Hans} \sur{Halvorson}}
-\affil[1]{\orgdiv{Department of Philosophy}, \orgname{Princeton University},
+\author[1]{\fnm{Dustin} \sur{Bryant}\,\orcidlink{0000-0001-9876-3804}}
+\author[2]{\fnm{Hans} \sur{Halvorson}\,\orcidlink{0000-0003-3022-2344}}
+\affil[1]{\orgname{Independent}, \orgaddress{\country{USA}}}
+\affil[2]{\orgdiv{Department of Philosophy}, \orgname{Princeton University},
   \orgaddress{\city{Princeton}, \state{NJ}, \country{USA}}}
 
 \abstract{Lemmon-style and Fitch-style natural deduction are usually treated
@@ -149,7 +154,8 @@ side conditions require a name to be arbitrary, and whether it is depends on
 what a line rests on. Lemmon can state those conditions against what it
 displays. Fitch displays only what encloses a line, and states them about
 scope instead. Since scope may properly include the dependency set, the two
-conditions come apart.
+conditions come apart. Fitch's own formulation, in which universal introduction
+opens a subproof general in the name, does not remove the difference.
 
 The two notations descend from different branches of natural deduction. Fitch's
 scope lines refine the boxes of Ja\'skowski's paper in the first volume of this
@@ -302,7 +308,8 @@ rule discharges. Second, universal introduction carries a side condition on
 the name generalised upon, rather than opening a subproof that is general with
 respect to that name. Both formulations are found in the literature. The
 side-condition form agrees with the Lemmon system, and it lets universal
-introduction translate one line to one line.
+introduction translate one line to one line. Theorem~\ref{thm:general} treats
+the other form.
 
 \subsection{The rule set of \emph{How Logic Works}}\label{sec:hlw}
 
@@ -742,6 +749,33 @@ closed subproof, when an undischarged assumption comes after a derived line, or
 when two discharges would need subproofs with the same first or last line.
 When it returns a proof, that proof is a positional image of the
 source.\formal{direct_positionalImage}
+Its tests reject a proof that has a positional image only when an
+undischarged assumption is out of place.
+
+\begin{theorem}\label{thm:complete}
+If a correct Lemmon proof has a positional image, then it passes every test of
+the direct translation except the two on where undischarged assumptions stand.
+If its undischarged assumptions also come before its other lines, then the
+direct translation accepts it. So for such proofs the direct translation
+returns a positional image exactly when one exists.
+\formal{image_passes_box_tests,direct_complete,positional_image_iff_direct}
+\end{theorem}
+
+\begin{proof}
+Let $F$ be a positional image. A discharge of assumption $a$ citing line $c$
+needs a subproof of $F$ from $a$ to $c$. So $a \le c$, an assumption is never
+discharged citing two different lines, and by Lemma~\ref{lem:crossing} the
+subproofs nest. A subproof occupies a block of consecutive lines, so a line
+lies inside the subproof from $a$ to $c$ exactly when its number lies between
+$a$ and $c$. The subproofs that the direct translation opens around a line are
+therefore the subproofs around it in $F$ that some discharge cites. When line
+$n$ cites line $m$, every subproof around $m$ in $F$ is around $n$, and the
+subproofs around $n$ but not $m$ begin after all of those around both. So the
+direct translation places $m$ where $n$ can cite it, and likewise for the
+subproofs a discharge cites. Finally, every subproof the direct translation
+opens begins at a discharged assumption. When the undischarged assumptions
+come first, none of them lies inside such a subproof.
+\end{proof}
 
 \begin{definition}[The unfolding translation]\label{def:construction}
 Given a correct Lemmon proof, unfold its derivation graph from the last line
@@ -833,8 +867,9 @@ this rule Fitch's displayed bookkeeping licenses strictly less. Fitch's own
 formulation instead opens a subproof general with respect to the name and
 restricts what may be reiterated into it \cite{fitch1952}, \cite[pp.~1118--1119]{hazen2014},
 and some textbooks require the name of such a subproof to occur nowhere outside
-it \cite{lpl2011}. Theorem~\ref{thm:refuted} concerns the side-condition form,
-and we have not formalised the others.
+it \cite{lpl2011}. Theorem~\ref{thm:refuted} concerns the side-condition form.
+Fitch's form fails on another proof, and the textbooks' stricter form fails on
+this one too (Theorem~\ref{thm:general}).
 
 One repair would move the offending lines, placing each line at the depth of
 the innermost assumption it depends on, so that scope and dependency coincide.
@@ -906,6 +941,65 @@ which assumptions the line answers to. Fitch does not, and so a name that is
 arbitrary in the one sense is not visibly arbitrary in the other. Giving the
 generalisation a name of its own removes the ambiguity without touching the
 structure of the proof.
+
+We turn to Fitch's own formulation of the rule.
+
+\begin{definition}\label{def:general}
+In the \emph{general-subproof formulation} a Fitch proof may also contain a
+subproof general in a name~$a$, which has no assumption line. Universal
+introduction concludes $\forall x\, \varphi(x)$ from such a subproof that
+closes just before it and whose last line is $\varphi(a)$, where $a$ does not
+occur in $\varphi(x)$. A line inside the subproof may cite a line outside it
+only if $a$ does not occur in that line's formula. The other rules cite as in
+Definition~\ref{def:wf}. In the \emph{strict} form, in addition, $a$ occurs in
+no line outside the subproof. Positional images are as in
+Definition~\ref{def:positional}, with universal introduction citing the last
+line of its subproof.\formal{genWF,genStrict,genPositional}
+\end{definition}
+
+\begin{theorem}\label{thm:general}
+There is a correct Lemmon proof whose direct translation is a correct Fitch
+proof but which has no positional image in the general-subproof formulation.
+The source of Theorem~\ref{thm:refuted} has a positional image in the
+general-subproof formulation but none in the strict form.
+\formal{sharedInstance_direct,sharedInstance_no_general_image,thm22_general_image,thm22_no_strict_image}
+\end{theorem}
+
+\begin{proof}
+The Lemmon proof at the top of Figure~\ref{fig:general} is correct. Line~4
+generalises on $a$ and rests on line~1 alone, in which $a$ does not occur. Its
+direct translation writes line~1 as a premise and every other line below it at
+the same level, and that Fitch proof is correct. Now take a positional image in
+the general-subproof formulation. Line~4 cites a subproof general in $a$ whose
+last line is line~3. If that subproof contains line~2, then line~5, after the
+subproof closes, cites line~2 inside it. If it does not, then line~3 cites
+line~2 from inside it, and $a$ occurs in $G(a)$. Either way the proof is not
+well formed.
+
+In the source of Theorem~\ref{thm:refuted}, line~3 cites only line~1, in which
+$a$ does not occur. So line~3 may stand alone in a subproof general in $a$,
+within the subproof of line~2, as at the bottom of Figure~\ref{fig:general}.
+In the strict form any such subproof ends at line~3, and $a$ occurs in line~6,
+outside it.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\proofdisplay{shared-lemmon}
+
+\bigskip
+{\small\proofdisplay{thm22-general}}
+\caption{Theorem~\ref{thm:general}. The Lemmon proof (top) is correct and has
+no positional image in the general-subproof formulation. The source of
+Theorem~\ref{thm:refuted} has one (bottom). The boxed $a$ opens a subproof
+general in $a$, which holds line~3 alone.}
+\label{fig:general}
+\end{figure}
+
+The Lemmon side condition looks only at the assumptions that line~3 rests on.
+Fitch's restriction looks at every formula that line~3 cites, and $G(a)$ rests
+on line~1 alone but is about $a$. So neither formulation of Fitch's rule
+coincides with Lemmon's.
 
 \subsection{Totality}\label{sec:totality}
 
@@ -1127,8 +1221,8 @@ the conclusion's ancestors, source lines 1 and~4, renumbered 1 and~2.}
 \end{figure}
 
 The witness for the failure is in Figure~\ref{fig:premMid}. It also shows that
-the direct translation's tests are sufficient but not necessary for a
-positional image to exist.\formal{direct_checks_not_necessary}
+the condition on undischarged assumptions in Theorem~\ref{thm:complete} cannot
+be dropped.\formal{direct_checks_not_necessary}
 The failure is a failure to choose. The source is the erasure of a correct
 Fitch proof, but the direct route rejects it and $T$ unfolds instead. The
 \emph{preimage translation} $T^{+}$ agrees with $T$ except on the sources that
@@ -1273,15 +1367,13 @@ records.
 
 \section{Open questions}\label{sec:open}
 
-Three questions remain. First, which correct Lemmon proofs have a positional
-image, and which have a reordering that does? The direct translation's tests
-are sufficient but not necessary for the first, and we have no
-characterisation of either. Second, Theorem~\ref{thm:shared} fixes a notion of
+Two questions remain. First, Theorem~\ref{thm:complete} leaves the proofs in
+which an undischarged assumption follows a derived line. Which of these have a
+positional image? And which correct Lemmon proofs have a reordering that does?
+Second, Theorem~\ref{thm:shared} fixes a notion of
 image in which each discharge keeps the endpoints it cites. Is there a
 translation of polynomial size that departs from the source only by redirecting
-citations to auxiliary lines? Third, does Theorem~\ref{thm:refuted} have an
-analogue for formulations in which universal introduction opens a general
-subproof?
+citations to auxiliary lines?
 
 \backmatter
 
@@ -1317,7 +1409,9 @@ Lem.~\ref{lem:lastline} & \isa{subrefs\ubrk{}same\ubrk{}last} \\
 Thm.~\ref{thm:shared} & \isa{c27\ubrk{}correct}, \isa{no\ubrk{}permutation\ubrk{}of\ubrk{}c27\ubrk{}works}, \isa{c27\ubrk{}shared}, \isa{sharedDischarge\ubrk{}no\ubrk{}auxiliary\ubrk{}image}; exact: \isa{hl\ubrk{}conjecture\ubrk{}27\ubrk{}false}, \isa{hl\ubrk{}conjecture\ubrk{}28\ubrk{}false} \\
 Lem.~\ref{lem:crossing} & \isa{crossing\ubrk{}no\ubrk{}image} \\
 Prop.~\ref{prop:graphs} & \isa{citationGraph\ubrk{}dag}, \isa{lemmon\ubrk{}line\ubrk{}available}, \isa{proposition\ubrk{}20\ubrk{}graph} \\
+Thm.~\ref{thm:complete} & \isa{image\ubrk{}passes\ubrk{}box\ubrk{}tests}, \isa{direct\ubrk{}complete}, \isa{positional\ubrk{}image\ubrk{}iff\ubrk{}direct} \\
 Thm.~\ref{thm:refuted} & \isa{correct\ubrk{}sources}, \isa{theorem\ubrk{}22\ubrk{}construction}, \isa{theorem\ubrk{}22} \\
+Thm.~\ref{thm:general} & \isa{sharedInstance\ubrk{}direct}, \isa{sharedInstance\ubrk{}no\ubrk{}general\ubrk{}image}, \isa{thm22\ubrk{}general\ubrk{}image}, \isa{thm22\ubrk{}no\ubrk{}strict\ubrk{}image} \\
 Lem.~\ref{lem:rename} & \isa{renaming}, \isa{renaming\ubrk{}open} \\
 Thm.~\ref{thm:total} & \isa{conjecture\ubrk{}26}, \isa{translation\ubrk{}total}; exact: \isa{hlPaperCorrect\ubrk{}toFitch} \\
 Cor.~\ref{cor:sequent} & \isa{conjecture\ubrk{}26\ubrk{}sequent} \\
