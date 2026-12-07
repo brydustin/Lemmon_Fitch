@@ -20,7 +20,7 @@ template ([`sn-jnl.cls`](sn-jnl.cls)). It presents the two notations, the two
 maps between them, the obstructions to a positional translation, sharing in the
 derivation graph, the unfolding construction with its renaming repair, and the
 generalised-inverse picture. Each result links to its Isabelle and Lean
-statements at commit `12fad6e`, and an appendix lists the names.
+statements at commit `e5fccc3`, and an appendix lists the names.
 [`dependency-and-scope.tex`](dependency-and-scope.tex) is its source.
 `python3 tools/make_submission.py` writes `submission/`: the source as one
 `.tex` file with nothing input, `sn-jnl.cls`, the icon, the PDF, and a zip of
