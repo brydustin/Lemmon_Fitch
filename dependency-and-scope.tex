@@ -104,7 +104,9 @@ one survives every renumbering. All of them arise because Lemmon lets any later
 line cite a line, while Fitch permits citation only along its nesting of
 subproofs. Unfolding the proof into a derivation tree removes the constraint,
 and the resulting translation is total once universal introduction and
-existential elimination are repaired by renaming. The two maps are mutually
+existential elimination are repaired by renaming. Proving each line once in
+closed form and citing instances of it also removes the constraint, keeps every
+line, and needs only quadratically many lines. The two maps are mutually
 inverse between the Fitch proofs whose subproofs are all discharged and their
 erasures, and they satisfy one of the two laws of a generalised inverse. Every
 result is machine-checked in Isabelle/HOL and in Lean~4.}
@@ -179,7 +181,9 @@ graph, by writing each line once and citing it thereafter, but Fitch permits
 citation only along the paths its nesting of subproofs allows.
 Section~\ref{sec:unfolding} translates by way of the unfolding of that graph.
 At universal introduction and existential elimination a renaming is needed
-besides, and with it the translation is total. Section~\ref{sec:roundtrip}
+besides, and with it the translation is total. Proving each line once in
+closed form instead gives a translation of quadratic size that keeps every line
+and changes only what the lines cite. Section~\ref{sec:roundtrip}
 puts the two maps together, and Section~\ref{sec:equivalence} asks what kind
 of equivalence the notations have.
 
@@ -569,9 +573,9 @@ lines do not change which subproofs the two discharges cite.
 The third obstruction is easy to mistake for one of the others. The two
 subproofs nest perfectly and no line is trapped. What fails is that both
 conditional proofs discharge \emph{from the same line}. The image in part~(2)
-keeps the endpoints that each discharge cites. A broader notion of image, in
-which a translation may redirect a citation to an auxiliary derivation, is not
-covered. The formalisation contains three further correct proofs without a
+keeps the endpoints that each discharge cites. If a translation may instead
+redirect a citation to an auxiliary derivation, every line can be kept, and
+Section~\ref{sec:redirect} shows how. The formalisation contains three further correct proofs without a
 positional image. In one an undischarged assumption is written after a derived
 line. In another a conditional proof cites a line written before its
 assumption, as in deriving $Q \to P$ from the premise $P$. In the third one
@@ -1113,6 +1117,69 @@ route, where the $k$th $P$ of the chain becomes a tree with $2^k$ leaves. The
 bound measures $T$, not the problem. The crossing is an artefact of the order,
 yet it sends $T$ to the tree route, which then unfolds the whole chain.
 
+\subsection{Redirected citations}\label{sec:redirect}
+
+A translation need not unfold. It can prove each derived line once and cite
+it as often as needed, at the price of auxiliary lines. Then every line of the
+source survives, though it may cite other lines.
+
+\begin{definition}\label{def:kept}
+A Fitch line \emph{keeps} a Lemmon line if it has the same formula and the same
+rule. The lines it cites may differ, and an assumption may become a premise or
+the assumption of a subproof. A Fitch proof \emph{keeps the lines} of a Lemmon
+proof if each Lemmon line has a Fitch line that keeps it, and these Fitch lines
+come in the order of the Lemmon lines, except that a premise may come before
+lines that precede it in the source.
+\formal{lineKept,keepsLines}
+\end{definition}
+
+\begin{theorem}\label{thm:redirect}
+Every correct Lemmon proof with $n$ lines has a correct Fitch proof with at
+most $17(n+1)^2$ lines that keeps its lines, has the same conclusion, and has
+as premises the formulas of the assumptions its conclusion depends on.
+Distinct Lemmon lines are kept by distinct Fitch lines.
+\formal{closedFormTranslation_correct,keepsLines_inj}
+\end{theorem}
+
+\begin{proof}
+The \emph{closed form} of a derived line is the implication from the formulas
+of the assumptions it depends on, in order, to its own formula, in which each
+name that universal introduction or existential elimination generalises on
+somewhere in the proof is replaced by a fresh copy, generalised over these
+copies. The translation writes the premises and then takes the lines of the
+source in order. For a derived line it proves the closed form at the outermost
+level and then the line itself, inside a subproof for each assumption the line
+depends on that is not a premise. An assumption that is not a premise is kept
+by the first line of such a subproof. A citation of an assumption cites the
+line that stands for it. A citation of a derived line~$k$ becomes an instance
+of the closed form of~$k$, detached by modus ponens from the lines that stand
+for the assumptions $k$ depends on. A discharge of~$a$ citing~$c$ cites a new
+subproof, headed by~$a$, that derives $c$ in this way and reiterates it at the
+end, so no two discharges cite the same subproof. The lines that universal
+introduction or existential elimination cites use the fresh copy of its name
+in place of the name, so the side condition holds even when the name occurs in
+a premise. Each line of the source adds at most $17n+14$ lines.
+\end{proof}
+
+Figure~\ref{fig:redirect} shows the translation of the proof of
+Theorem~\ref{thm:shared}. Its two discharges cite the same line~3, and their
+images cite two different subproofs. The translation is uniform and so
+wasteful. It proves the closed form of lines~4 and~5, which no line cites.
+
+\begin{figure}[t]
+\centering
+{\small
+\begin{tabular}{@{}l@{\hspace{1.5em}}l@{}}
+\proofdisplay{c27-closed-a} & \proofdisplay{c27-closed-b}
+\end{tabular}}
+\caption{The translation of Theorem~\ref{thm:redirect} applied to the third
+proof of Figure~\ref{fig:obstructions}, in two columns. Lines 1, 2, 11, 25, and
+38 keep the five source lines. Lines 5--9 prove the closed form of line~3, and
+lines 15, 22, 29, and 35 use it. The discharges at lines 25 and 38 cite the
+subproofs 21--24 and 34--37.}
+\label{fig:redirect}
+\end{figure}
+
 \section{The two maps together}\label{sec:roundtrip}
 
 The erasure $\delta$ is not injective, and $T$ does not always take the direct
@@ -1278,7 +1345,7 @@ where it cannot.
 
 \section{Mechanisation}\label{sec:mechanisation}
 
-The development consists of 57 Isabelle theories and a Lean~4 port with the
+The development consists of 71 Isabelle theories and a Lean~4 port with the
 same layers and definitions. The two share no proof text and run on different
 kernels. Formulas, proofs, rule tests, and both translations are executable
 definitions, and facts about concrete proofs, such as the examples and
@@ -1353,8 +1420,9 @@ forced. For Frege systems, tree-like proofs polynomially simulate dag-like ones
 \cite[Lemma~4.4.8]{krajicek1995}, and Je\v{r}\'abek adapts the argument to a
 dag-like natural deduction for intuitionistic implicational logic
 \cite[Appendix~B]{jerabek2025}. The argument first rebuilds the proof into one
-of logarithmic height and only then unfolds it. We do not study such
-translations.
+of logarithmic height and only then unfolds it. Theorem~\ref{thm:redirect}
+does not unfold at all. It proves each derived line once in closed form and
+cites instances of it.
 
 Proof checkers for natural deduction are common in teaching. Carnap checks
 proofs in several textbook styles, Fitch's among them \cite{leachkrouse2018},
@@ -1367,13 +1435,9 @@ records.
 
 \section{Open questions}\label{sec:open}
 
-Two questions remain. First, Theorem~\ref{thm:complete} leaves the proofs in
-which an undischarged assumption follows a derived line. Which of these have a
+One question remains. Theorem~\ref{thm:complete} leaves the proofs in which an
+undischarged assumption follows a derived line. Which of these have a
 positional image? And which correct Lemmon proofs have a reordering that does?
-Second, Theorem~\ref{thm:shared} fixes a notion of
-image in which each discharge keeps the endpoints it cites. Is there a
-translation of polynomial size that departs from the source only by redirecting
-citations to auxiliary lines?
 
 \backmatter
 
@@ -1417,6 +1481,7 @@ Thm.~\ref{thm:total} & \isa{conjecture\ubrk{}26}, \isa{translation\ubrk{}total};
 Cor.~\ref{cor:sequent} & \isa{conjecture\ubrk{}26\ubrk{}sequent} \\
 Thm.~\ref{thm:unfolds} & \isa{toDerivation\ubrk{}unfolds} \\
 Prop.~\ref{prop:doubling} & \isa{doubling\ubrk{}translation\ubrk{}size} \\
+Thm.~\ref{thm:redirect} & \isa{closedFormTranslation\ubrk{}correct}, \isa{keepsLines\ubrk{}inj} \\
 Thm.~\ref{thm:inverse} & \isa{checked\ubrk{}direct\ubrk{}iff} \\
 Thm.~\ref{thm:outer} & \isa{checked\ubrk{}delta\ubrk{}checked}, \isa{delta\ubrk{}checked\ubrk{}delta\ubrk{}fails} \\
 Thm.~\ref{thm:both} & \isa{preimageTranslation\ubrk{}total}, \isa{preimage\ubrk{}delta\ubrk{}preimage}, \isa{delta\ubrk{}preimage\ubrk{}delta} \\

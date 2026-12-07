@@ -62,6 +62,18 @@ theory Lemmon_Fitch
     LF_Unfolding_Cost
     LF_Positional_Complete
     LF_General_Subproof
+    LF_Closed_Form
+    LF_Closed_Form_Renaming
+    LF_Closed_Form_Scope
+    LF_Closed_Form_Fresh
+    LF_Closed_Form_Source
+    LF_Closed_Form_Numbering
+    LF_Closed_Form_Builders
+    LF_Closed_Form_Lines
+    LF_Closed_Form_Steps
+    LF_Closed_Form_Kept
+    LF_Closed_Form_Size
+    LF_Closed_Form_Correct
     LF_Graph
     LF_Citation_Graph
     LF_Scope_Tree

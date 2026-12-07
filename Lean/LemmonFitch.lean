@@ -24,6 +24,7 @@ import LemmonFitch.ScopeTree
 import LemmonFitch.UnfoldingCost
 import LemmonFitch.PositionalComplete
 import LemmonFitch.GeneralSubproof
+import LemmonFitch.ClosedForm
 import LemmonFitch.HL.Formula
 import LemmonFitch.HL.ISet
 import LemmonFitch.HL.HLW
@@ -62,3 +63,14 @@ import LemmonFitch.HL.Construct
 import LemmonFitch.HL.ConstructScope
 import LemmonFitch.HL.ConstructCorrect
 import LemmonFitch.HL.Theorem4
+import LemmonFitch.ClosedFormRenaming
+import LemmonFitch.ClosedFormScope
+import LemmonFitch.ClosedFormFresh
+import LemmonFitch.ClosedFormSource
+import LemmonFitch.ClosedFormNumbering
+import LemmonFitch.ClosedFormBuilders
+import LemmonFitch.ClosedFormLines
+import LemmonFitch.ClosedFormSteps
+import LemmonFitch.ClosedFormKept
+import LemmonFitch.ClosedFormSize
+import LemmonFitch.ClosedFormCorrect

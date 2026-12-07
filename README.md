@@ -124,6 +124,8 @@ finished processing in jEdit, its Haskell and SML outputs appear below
 | `LF_Theorem10.thy` | Theorem 10 as the paper states it: Examples 11 and 12 have no positional Fitch image |
 | `LF_Positional_Complete.thy` | every positional image passes the direct translation's tests but the two on undischarged assumptions; with those assumptions first, the direct translation finds a positional image whenever one exists |
 | `LF_General_Subproof.thy` | universal introduction by a general subproof: a correct Lemmon proof with a correct direct translation has no positional image under Fitch's restriction; the proof of Theorem 22 has one, but none when the name may occur nowhere outside its subproof |
+| `LF_Closed_Form.thy` | a translation that changes only the lines a rule cites: each derived line's closed form is proved at the outermost level and instantiated where the line is used |
+| `LF_Closed_Form_Renaming.thy`, `_Scope`, `_Fresh`, `_Source`, `_Numbering`, `_Builders`, `_Lines`, `_Steps`, `_Kept`, `_Size`, `_Correct` | every correct Lemmon proof with n lines translates to a correct Fitch proof with at most 17(n+1)² lines, the same conclusion, and as premises the assumptions its conclusion depends on, and each source line is kept by its own line (`closedFormTranslation_correct`, `keepsLines_inj`) |
 | `LF_HLW_Report.thy` | executable per-line reports and agreement with the exact checker |
 | `Lemmon_Fitch.thy` | cap theory importing the complete development and generating Haskell and SML |
 

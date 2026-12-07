@@ -75,3 +75,7 @@ unchecked item, port it, `lake build` clean, tick it here, add a DIARY.md line.
 - [x] CitationGraph.lean -> LF_Citation_Graph.thy (Lean done; Isabelle mirror done)
 - [x] ScopeTree.lean -> LF_Scope_Tree.thy (Lean done; Isabelle mirror done)
 
+## Written in Isabelle first, then ported
+
+- [x] LF_Closed_Form.thy -> ClosedForm.lean (construction)
+- [x] LF_Closed_Form_{Renaming,Scope,Fresh,Source,Numbering,Builders,Lines,Steps,Kept,Size,Correct}.thy -> ClosedForm{Renaming,...,Correct}.lean (proof)

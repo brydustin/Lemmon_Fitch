@@ -151,6 +151,8 @@ def out : List (String × String) :=
   , ("premMid-tree", fitch premMidTree)
   , ("thm22-lemmon", lemmon thm22Lemmon), ("thm22-fitch-bad", fitch thm22FitchBad)
   , ("thm22-fitch-tree", fitch thm22FitchTree), ("thm22-fitch-good", fitch thm22FitchGood)
+  , ("c27-closed-a", fitch ((closedFormTranslation c27).take 9))
+  , ("c27-closed-b", fitch ((closedFormTranslation c27).drop 9))
   , ("shared-lemmon", lemmon sharedInstance), ("shared-fitch", fitch sharedInstanceFitch)
   , ("thm22-general", general thm22General)
   , ("exE-lemmon", lemmon exELemmon)
