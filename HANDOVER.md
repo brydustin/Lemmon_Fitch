@@ -102,16 +102,17 @@ the same inputs and compares verdicts *per line*, through your public
 
 | | |
 |---|---|
-| line comparisons | 9,874 |
-| of which rejections | 2,706 |
+| line comparisons | 10,074 |
+| of which rejections | 2,803 |
 | verdict disagreements | **0** |
-| rejection messages byte-identical | **860 / 860** |
+| rejection messages byte-identical | **890 / 890** |
 | your `test/Tests.hs` against the generated kernel | passes (24 exact, 5 via tree route, 0 broken) |
 
-Three phases: your 14 `eval` proofs that parse; twelve hand-written proofs
-covering the eight rules your corpus never uses (`OrElim`, `EqIntro`, `EqElim`,
-`LEM`, `PropTaut`, `IffIntro`, `IffElim`, `QN` — also the rules the audit
-flagged); and 1,728 systematic mutants corrupting dependency sets, line
+Three phases: your 14 `eval` proofs that parse; fourteen hand-written proofs,
+twelve covering the eight rules your corpus never uses (`OrElim`, `EqIntro`,
+`EqElim`, `LEM`, `PropTaut`, `IffIntro`, `IffElim`, `QN` — also the rules the
+audit flagged) and two applying ∀ Intro to part of a quantifier prefix; and
+1,803 systematic mutants corrupting dependency sets, line
 numbers, justifications and formulas. The mutants are the point: your corpus is
 nearly all valid proofs, so a checker that answered "correct" to everything
 would have passed a corpus-only test 86/86.
@@ -157,7 +158,7 @@ Reading generated code and *using* it are not the same check.
 **What remains impossible.** The Isabelle development cannot be *proved*
 equivalent to your program: Haskell has no formal semantics here. The
 strongest defensible claim is "transliterated from your source by hand, and
-differentially tested to agree on 9,874 line comparisons and 860 messages,
+differentially tested to agree on 10,074 line comparisons and 890 messages,
 spanning all twenty-one rules". It would be a mistake to describe it as more.
 Nor can Isabelle emit your *file*: it has no mechanism for comments, `deriving`
 clauses or your layout, and forcing the text to match would sever the output
@@ -194,7 +195,7 @@ and the questions deliberately left open, with reasons.
 
 2. **Which checker the application should run.** `hlCorrect` is bug-compatible
    with yours: it reproduces the LEM dependency hole and the number-comparison
-   in `checkStructure`, which is precisely why the 9,874 comparisons agree.
+   in `checkStructure`, which is precisely why the 10,074 comparisons agree.
    `hlVerifiedCorrect` adds the two invariants your checker omits. It is not
    simply better — it is *stricter*, and one of its two conditions
    (`hlCanonicalOrder`) would reject a valid proof written in an unusual order.

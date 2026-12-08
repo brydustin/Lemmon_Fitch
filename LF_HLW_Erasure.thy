@@ -1830,20 +1830,14 @@ lemma hlRuleOK_ForallIntro:
 proof -
   obtain xs core where xc: "hlCollectForalls (hlFormula l) = (xs,core)"
     by (cases "hlCollectForalls (hlFormula l)") auto
-  from step xc obtain cs where
-    ne: "xs \<noteq> []"
-    and inf: "hlInferWitnessConstsK xs core (length xs) (hlFormula lm) = Some cs"
-    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))
-                 (hlFormula lm) = Some core"
-    and fresh: "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-                  c \<notin> hlConstantsInScope G"
-    by (auto simp: hlForallIntroStep_def Let_def split: option.splits)
-  have fresh': "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-                  c \<notin> hlAssumptionConstants P (hlReferences lm)"
-    using fresh sub by blast
-  show ?thesis
-    unfolding hlRuleOK_def
-    using j lu xc ne inf abst fresh' refs by (simp add: Let_def)
+  from step xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt (hlConstantsInScope G) (hlFormula lm) xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+  have "list_ex (hlForallAttempt (hlAssumptionConstants P (hlReferences lm)) (hlFormula lm) xs core)
+      [1..<Suc (length xs)]"
+    using t hlForallAttempt_mono[OF att sub] by (auto simp: list_ex_iff simp del: upt_Suc)
+  then show ?thesis
+    unfolding hlRuleOK_def using j lu xc ne refs by (simp add: Let_def del: upt_Suc)
 qed
 
 lemma hlRuleOK_PropTaut:

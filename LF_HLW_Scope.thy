@@ -131,14 +131,9 @@ definition hlRuleOKG :: "hl_asm_src \<Rightarrow> hl_proof \<Rightarrow> hl_line
              Some lm \<Rightarrow>
                (let (xs,core) = hlCollectForalls phi
                 in xs \<noteq> [] \<and>
-                   (case hlInferWitnessConstsK xs core (length xs) (hlFormula lm) of
-                      Some cs \<Rightarrow>
-                        (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
-                         in hlAbstractMany pairs (hlFormula lm) = Some core \<and>
-                            (\<forall>c \<in> snd ` set pairs.
-                               c \<notin> hlAssumptionConstants P (src P (hlLineNumber l) G)) \<and>
-                            G = hlReferences lm)
-                    | None \<Rightarrow> False))
+                   list_ex (hlForallAttempt (hlAssumptionConstants P (src P (hlLineNumber l) G))
+                              (hlFormula lm) xs core) [1..<Suc (length xs)] \<and>
+                   G = hlReferences lm)
            | None \<Rightarrow> False)
       | HL_ExistsElim m a c \<Rightarrow>
           (case (hlLookupLine P m,hlLookupLine P a,hlLookupLine P c) of

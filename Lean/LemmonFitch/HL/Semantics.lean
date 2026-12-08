@@ -457,6 +457,10 @@ theorem hlPrefixForalls_append (xs ys : List HlName) (p : HlFormula) :
     hlPrefixForalls (xs ++ ys) p = hlPrefixForalls xs (hlPrefixForalls ys p) := by
   simp [hlPrefixForalls, List.foldr_append]
 
+theorem hlPrefixForalls_take_drop (xs : List HlName) (t : Nat) (p : HlFormula) :
+    hlPrefixForalls (xs.take t) (hlPrefixForalls (xs.drop t) p) = hlPrefixForalls xs p := by
+  rw [← hlPrefixForalls_append, List.take_append_drop]
+
 theorem hlPrefixExists_append (xs ys : List HlName) (p : HlFormula) :
     hlPrefixExists (xs ++ ys) p = hlPrefixExists xs (hlPrefixExists ys p) := by
   simp [hlPrefixExists, List.foldr_append]
@@ -590,6 +594,39 @@ theorem hlInferWitnessConstsK_witness {xs : List HlName} {p q : HlFormula} {k : 
 theorem hlInferWitnessConstsK_length {xs : List HlName} {p q : HlFormula} {k : Nat} {cs : List HlName}
     (h : hlInferWitnessConstsK xs p k q = some cs) : cs.length = (xs.take k).length :=
   hlWitnessLists_length _ _ _ _ (hlInferWitnessConstsK_witness h)
+
+theorem hl_zip_take_of_length_le {β γ : Type} :
+    ∀ {n : Nat} {xs : List β} {cs : List γ}, cs.length ≤ n → (xs.take n).zip cs = xs.zip cs
+  | 0, _, [], _ => by simp
+  | 0, _, _ :: _, h => by simp at h
+  | _ + 1, [], _, _ => by simp
+  | _ + 1, _ :: _, [], _ => by simp
+  | n + 1, x :: xs, c :: cs, h => by
+      simp only [List.take_succ_cons, List.zip_cons_cons]
+      rw [hl_zip_take_of_length_le (n := n) (by simp at h; omega)]
+
+/-- A successful attempt of ∀ Intro at `t` gives the facts of the attempt that
+generalises the whole prefix `xs.take t` of the goal `hlPrefixForalls (xs.take t) tailCore`. -/
+theorem hlForallAttempt_spec {F : List HlName} {source core : HlFormula}
+    {xs : List HlName} {t : Nat} (h : hlForallAttempt F source xs core t = true)
+    (ht : t ≤ xs.length) :
+    ∃ cs, hlInferWitnessConstsK (xs.take t) (hlPrefixForalls (xs.drop t) core)
+        (xs.take t).length source = some cs ∧
+      hlAbstractMany (((xs.take t).zip cs).filter (fun xc => xc.2 ≠ "")) source =
+        some (hlPrefixForalls (xs.drop t) core) ∧
+      ∀ xc ∈ ((xs.take t).zip cs).filter (fun xc => xc.2 ≠ ""), xc.2 ∉ F := by
+  simp only [hlForallAttempt] at h
+  cases hcs : hlInferWitnessConstsK xs (hlPrefixForalls (xs.drop t) core) t source with
+  | none => simp [hcs] at h
+  | some cs =>
+    simp only [hcs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h
+    have hlen : (xs.take t).length = t := List.length_take_of_le ht
+    have hinf : hlInferWitnessConstsK (xs.take t) (hlPrefixForalls (xs.drop t) core)
+        (xs.take t).length source = some cs := by
+      rw [hlen]; unfold hlInferWitnessConstsK at hcs ⊢; simpa [List.take_take] using hcs
+    have hz : (xs.take t).zip cs = xs.zip cs :=
+      hl_zip_take_of_length_le (by rw [hlInferWitnessConstsK_length hcs]; exact List.length_take_le _ _)
+    exact ⟨cs, hinf, by rw [hz]; exact h.1, by rw [hz]; exact h.2⟩
 
 theorem hlZippedPair_first_in_left {x a : HlName} :
     ∀ {xs cs : List HlName}, (x, a) ∈ xs.zip cs → x ∈ xs
@@ -727,7 +764,7 @@ theorem hlExistentialIntroduction_sound {M : HlInterp α} (standard : hlStandard
 theorem hlForallIntroduction_sound {M : HlInterp α} (standard : hlStandardInterpretation M)
     {goal core source : HlFormula} {xs cs : List HlName} {pairs : List (HlName × HlName)}
     {formulas : List HlFormula} {asg : HlName → α}
-    (goal_split : hlCollectForalls goal = (xs, core))
+    (goal_split : goal = hlPrefixForalls xs core)
     (inferred : hlInferWitnessConstsK xs core xs.length source = some cs)
     (hpairs : pairs = (xs.zip cs).filter (fun xc => xc.2 ≠ ""))
     (abstracted : hlAbstractMany pairs source = some core)
@@ -748,9 +785,7 @@ theorem hlForallIntroduction_sound {M : HlInterp α} (standard : hlStandardInter
       (hlSatisfies_assignment_cong _ source v asg fun x hx =>
         out x (hlWitnessLists_free_variables _ _ _ _ witnesses x hx).2).2 sA
     exact (hlAbstractMany_semantics v pairs M source core abstracted).2 sV
-  have gr := hlCollectForalls_rebuild goal
-  rw [goal_split] at gr
-  rw [← gr]; exact prefix_true
+  rw [goal_split]; exact prefix_true
 
 theorem hlExistentialElimination_sound {M : HlInterp α} (standard : hlStandardInterpretation M)
     {source sourceCore assumption conclusion : HlFormula} {sourceVars targetVars cs : List HlName}
@@ -1322,15 +1357,14 @@ theorem hlRuleOK_sound {P : HlProof} {l : HlLine} {M : HlInterp α} {asg : HlNam
       simp only [hlRuleOK, hj] at rule_ok
       cases hm : hlLookupLine P m <;> simp only [hm, Bool.false_eq_true, Bool.and_eq_true] at rule_ok
       rename_i lm
-      obtain ⟨-, rest⟩ := rule_ok
-      cases hinf : hlInferWitnessConstsK (hlCollectForalls l.hlFormula).1 (hlCollectForalls l.hlFormula).2
-          (hlCollectForalls l.hlFormula).1.length lm.hlFormula <;>
-        simp only [hinf, Bool.false_eq_true, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at rest
-      rename_i cs
-      obtain ⟨⟨abs, fr⟩, hG⟩ := rest
+      obtain ⟨⟨-, rest⟩, hG⟩ := rule_ok
+      simp only [decide_eq_true_eq] at hG
+      obtain ⟨t, ht, ha⟩ := List.any_eq_true.1 rest
+      obtain ⟨cs, hinf, abs, fr⟩ := hlForallAttempt_spec ha (by rw [List.mem_range'_1] at ht; omega)
       have lclosed := closed hm
       have fiff := fun (N : HlInterp α) => hlDependenciesTrue_assumption_formulas (M := N) (asg := asg) correct lclosed
-      refine hlForallIntroduction_sound standard rfl hinf rfl abs ?_ ?_ ((fiff M).1 (hG ▸ deps))
+      refine hlForallIntroduction_sound standard
+        (by rw [hlPrefixForalls_take_drop, hlCollectForalls_rebuild]) hinf rfl abs ?_ ?_ ((fiff M).1 (hG ▸ deps))
       · intro xc hxc p hp hc
         exact fr xc hxc ((hlAssumptionFormulas_constants P lm.hlReferences xc.2).1 ⟨p, hp, hc⟩)
       · intro N Nstd Nf

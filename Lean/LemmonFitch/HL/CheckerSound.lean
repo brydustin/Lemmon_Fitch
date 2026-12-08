@@ -202,14 +202,13 @@ theorem hlRuleOK_soundW {P : HlProof} {l : HlLine} {M : HlInterp α} {asg : HlNa
       simp only [hlRuleOK, hj] at rule_ok
       cases hm : hlLookupLine P m <;> simp only [hm, Bool.false_eq_true, Bool.and_eq_true] at rule_ok
       rename_i lm
-      obtain ⟨-, rest⟩ := rule_ok
-      cases hinf : hlInferWitnessConstsK (hlCollectForalls l.hlFormula).1 (hlCollectForalls l.hlFormula).2
-          (hlCollectForalls l.hlFormula).1.length lm.hlFormula <;>
-        simp only [hinf, Bool.false_eq_true, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at rest
-      rename_i cs
-      obtain ⟨⟨abs, fr⟩, hG⟩ := rest
+      obtain ⟨⟨-, rest⟩, hG⟩ := rule_ok
+      simp only [decide_eq_true_eq] at hG
+      obtain ⟨t, ht, ha⟩ := List.any_eq_true.1 rest
+      obtain ⟨cs, hinf, abs, fr⟩ := hlForallAttempt_spec ha (by rw [List.mem_range'_1] at ht; omega)
       have fiff := fun (N : HlInterp α) => hlDependenciesTrueW_assumption_formulas (M := N) (asg := asg) (G := lm.hlReferences) correct
-      refine hlForallIntroduction_sound standard rfl hinf rfl abs ?_ ?_ ((fiff M).1 (hG ▸ deps))
+      refine hlForallIntroduction_sound standard
+        (by rw [hlPrefixForalls_take_drop, hlCollectForalls_rebuild]) hinf rfl abs ?_ ?_ ((fiff M).1 (hG ▸ deps))
       · intro xc hxc p hp hc
         exact fr xc hxc ((hlAssumptionFormulas_constants P lm.hlReferences xc.2).1 ⟨p, hp, hc⟩)
       · intro N Nstd Nf
@@ -494,7 +493,6 @@ theorem hlRuleOK_clean {P : HlProof} {l : HlLine} (ok : hlRuleOK P l = true) (me
   all_goals (try simp_all [ISet.inter_union, ISet.erase_inter, hlAssumptionConstants_clean])
   · ext z; simp only [ISet.mem_inter, ISet.mem_single]
     exact ⟨And.left, fun e => ⟨e, mem_hlAssumptionNumbers.2 ⟨l, mem, hj, e.symm⟩⟩⟩
-  · intro a b hab; exact ok.2.1.2 a b hab
   · intro a b hab
     rcases ok.2.1.2 a b hab with h | ⟨h1, h2⟩
     · exact .inl h

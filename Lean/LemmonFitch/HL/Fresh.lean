@@ -198,20 +198,25 @@ theorem mem_hlExistsRepairConstants {scope : List HlFormula} {asm goal : HlFormu
         c ∈ hlConstantsInScope scope := by
   simp [hlExistsRepairConstants]
 
+theorem hlForallAttempt_witness {F : List HlName} {src core : HlFormula} {xs : List HlName} {t : Nat}
+    {c : HlName} (h : hlForallAttempt F src xs core t = true) (hc : c ∈ hlConstantsInFormula src)
+    (nc : c ∉ hlConstantsInFormula core) : c ∉ F ∧ c ≠ "" := by
+  simp only [hlForallAttempt] at h
+  split at h
+  · simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h
+    obtain ⟨abst, fresh⟩ := h
+    rcases hlAbstractMany_constants abst c hc with h | h
+    · rw [hlPrefixForalls_constants] at h; exact absurd h nc
+    · obtain ⟨xc, hxc, rfl⟩ := List.mem_map.1 h
+      exact ⟨fresh xc hxc, by simpa using (List.mem_filter.1 hxc).2⟩
+  · simp at h
+
 theorem hlForallIntroStep_witness {src goal : HlFormula} {G : List HlFormula} {c : HlName}
     (step : hlForallIntroStep src goal G = true) (hc : c ∈ hlConstantsInFormula src)
     (nc : c ∉ hlConstantsInFormula goal) : c ∉ hlConstantsInScope G ∧ c ≠ "" := by
-  simp only [hlForallIntroStep] at step
-  split at step
-  · rename_i cs _
-    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at step
-    obtain ⟨-, abst, fresh⟩ := step
-    rcases hlAbstractMany_constants abst c hc with h | h
-    · rw [hlCollectForalls_constants] at h; exact absurd h nc
-    · obtain ⟨xc, hxc, rfl⟩ := List.mem_map.1 h
-      have := fresh xc hxc
-      exact ⟨this, by simpa using (List.mem_filter.1 hxc).2⟩
-  · simp at step
+  simp only [hlForallIntroStep, Bool.and_eq_true, List.any_eq_true] at step
+  obtain ⟨-, t, -, ha⟩ := step
+  exact hlForallAttempt_witness ha hc (by rwa [hlCollectForalls_constants])
 
 theorem hlExistsElimStep_witness {src asm goal : HlFormula} {G : List HlFormula} {c : HlName}
     (step : hlExistsElimStep src asm goal G = true) (hc : c ∈ hlConstantsInFormula asm)

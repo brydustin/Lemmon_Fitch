@@ -337,6 +337,32 @@ lemma hlInferWitnessConstsK_constants:
    set cs \<subseteq> insert (STR '''') (hlConstantsInFormula q)"
   by (rule hlWitnessLists_constants[OF hlInferWitnessConstsK_witness])
 
+lemma hlForallAttempt_scope:
+  assumes attempt: "hlForallAttempt F src xs core t"
+      and disj: "\<And>c. c \<in> hlConstantsInFormula src \<Longrightarrow> c \<notin> hlConstantsInFormula core \<Longrightarrow>
+                   c \<notin> F'"
+  shows "hlForallAttempt F' src xs core t"
+proof -
+  let ?tail = "hlPrefixForalls (drop t xs) core"
+  from attempt obtain cs where
+    inf: "hlInferWitnessConstsK xs ?tail t src = Some cs"
+    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) src = Some ?tail"
+    by (auto simp: hlForallAttempt_def Let_def split: option.splits)
+  have fresh: "w \<notin> F'"
+    if w: "w \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))" for w
+  proof -
+    have "w \<in> set cs" using w by (auto dest: set_zip_rightD)
+    moreover have "w \<noteq> STR ''''" using w by auto
+    ultimately have inc: "w \<in> hlConstantsInFormula src"
+      using hlInferWitnessConstsK_constants[OF inf] by blast
+    have "w \<notin> hlConstantsInFormula ?tail"
+      using hlAbstractMany_removes[OF abst] w by blast
+    then show ?thesis using disj[OF inc] by simp
+  qed
+  show ?thesis
+    using inf abst fresh by (auto simp: hlForallAttempt_def Let_def)
+qed
+
 lemma hlForallIntroStep_scope:
   assumes step: "hlForallIntroStep src goal G"
       and disj: "(hlConstantsInFormula src - hlConstantsInFormula goal) \<inter>
@@ -345,28 +371,15 @@ lemma hlForallIntroStep_scope:
 proof -
   obtain xs core where xc: "hlCollectForalls goal = (xs,core)"
     by (cases "hlCollectForalls goal") auto
-  from step xc obtain cs where
-    ne: "xs \<noteq> []"
-    and inf: "hlInferWitnessConstsK xs core (length xs) src = Some cs"
-    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) src
-                 = Some core"
-    by (auto simp: hlForallIntroStep_def Let_def split: option.splits)
+  from step xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt (hlConstantsInScope G) src xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
   have core: "hlConstantsInFormula core = hlConstantsInFormula goal"
     using hlCollectForalls_constants[of goal] xc by simp
-  have fresh: "w \<notin> hlConstantsInScope H"
-    if w: "w \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))" for w
-  proof -
-    have "w \<in> set cs" using w by (auto dest: set_zip_rightD)
-    moreover have "w \<noteq> STR ''''" using w by auto
-    ultimately have inc: "w \<in> hlConstantsInFormula src"
-      using hlInferWitnessConstsK_constants[OF inf] by blast
-    have "w \<notin> hlConstantsInFormula core"
-      using hlAbstractMany_removes[OF abst] w by blast
-    then show ?thesis using inc core disj by blast
-  qed
-  show ?thesis
-    unfolding hlForallIntroStep_def
-    using xc ne inf abst fresh by (simp add: Let_def)
+  have "hlForallAttempt (hlConstantsInScope H) src xs core t"
+    by (rule hlForallAttempt_scope[OF att]) (use core disj in auto)
+  with ne t xc show ?thesis
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
 qed
 
 lemma hlExistsElimStep_scope:
@@ -425,20 +438,14 @@ lemma hlRuleOKG_ForallIntro:
 proof -
   obtain xs core where xc: "hlCollectForalls (hlFormula l) = (xs,core)"
     by (cases "hlCollectForalls (hlFormula l)") auto
-  from step xc obtain cs where
-    ne: "xs \<noteq> []"
-    and inf: "hlInferWitnessConstsK xs core (length xs) (hlFormula lm) = Some cs"
-    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))
-                 (hlFormula lm) = Some core"
-    and fresh: "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-                  c \<notin> hlConstantsInScope G"
-    by (auto simp: hlForallIntroStep_def Let_def split: option.splits)
-  have fresh': "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-                  c \<notin> hlAssumptionConstants P (src P (hlLineNumber l) (hlReferences lm))"
-    using fresh sub by blast
-  show ?thesis
-    unfolding hlRuleOKG_def
-    using j lu xc ne inf abst fresh' refs by (simp add: Let_def)
+  from step xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt (hlConstantsInScope G) (hlFormula lm) xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+  have "list_ex (hlForallAttempt (hlAssumptionConstants P (src P (hlLineNumber l) (hlReferences lm)))
+      (hlFormula lm) xs core) [1..<Suc (length xs)]"
+    using t hlForallAttempt_mono[OF att sub] by (auto simp: list_ex_iff simp del: upt_Suc)
+  then show ?thesis
+    unfolding hlRuleOKG_def using j lu xc ne refs by (simp add: Let_def del: upt_Suc)
 qed
 
 lemma hlRuleOKG_ExistsElim:
@@ -859,28 +866,15 @@ lemma hlRuleOK_ForallIntro_scope:
 proof -
   obtain xs core where xc: "hlCollectForalls (hlFormula l) = (xs,core)"
     by (cases "hlCollectForalls (hlFormula l)") auto
-  from ok j lu xc obtain cs where
-    ne: "xs \<noteq> []"
-    and inf: "hlInferWitnessConstsK xs core (length xs) (hlFormula lm) = Some cs"
-    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))
-                 (hlFormula lm) = Some core"
-    by (auto simp: hlRuleOK_def Let_def split: option.splits)
+  from ok j lu xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt (hlAssumptionConstants P (hlReferences lm)) (hlFormula lm) xs core t"
+    by (auto simp: hlRuleOK_def Let_def list_ex_iff simp del: upt_Suc)
   have core: "hlConstantsInFormula core = hlConstantsInFormula (hlFormula l)"
     using hlCollectForalls_constants[of "hlFormula l"] xc by simp
-  have fresh: "w \<notin> hlConstantsInScope H"
-    if w: "w \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))" for w
-  proof -
-    have "w \<in> set cs" using w by (auto dest: set_zip_rightD)
-    moreover have "w \<noteq> STR ''''" using w by auto
-    ultimately have inc: "w \<in> hlConstantsInFormula (hlFormula lm)"
-      using hlInferWitnessConstsK_constants[OF inf] by blast
-    have "w \<notin> hlConstantsInFormula core"
-      using hlAbstractMany_removes[OF abst] w by blast
-    then show ?thesis using inc core disj by blast
-  qed
-  show ?thesis
-    unfolding hlForallIntroStep_def
-    using xc ne inf abst fresh by (simp add: Let_def)
+  have "hlForallAttempt (hlConstantsInScope H) (hlFormula lm) xs core t"
+    by (rule hlForallAttempt_scope[OF att]) (use core disj in auto)
+  with ne t xc show ?thesis
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
 qed
 
 lemma hlRuleOK_ExistsElim_scope:

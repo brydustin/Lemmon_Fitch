@@ -976,6 +976,56 @@ lemma hlInferWitnessConstsK_length:
   by (rule hlWitnessLists_length)
      (rule hlInferWitnessConstsK_witness[OF assms])
 
+lemma hlPrefixForalls_constants [simp]:
+  "hlConstantsInFormula (hlPrefixForalls xs p) = hlConstantsInFormula p"
+  unfolding hlPrefixForalls_def by (induction xs) simp_all
+
+lemma hlPrefixForalls_take_drop:
+  "hlPrefixForalls (take t xs) (hlPrefixForalls (drop t xs) p) = hlPrefixForalls xs p"
+  by (simp only: hlPrefixForalls_append[symmetric] append_take_drop_id)
+
+lemma hl_zip_take_of_length_le:
+  assumes "length cs \<le> n"
+  shows "zip (take n xs) cs = zip xs cs"
+proof -
+  have "zip (take n xs) cs = zip (take n xs) (take n cs)" using assms by simp
+  also have "\<dots> = take n (zip xs cs)" by (simp add: take_zip)
+  also have "\<dots> = zip xs cs" using assms by simp
+  finally show ?thesis .
+qed
+
+text \<open>A successful attempt of \<forall> Intro at \<open>t\<close> gives the facts of the attempt that
+  generalises the whole prefix \<open>take t xs\<close> of the goal.\<close>
+
+lemma hlForallAttempt_spec:
+  assumes attempt: "hlForallAttempt F source xs core t" and t: "t \<le> length xs"
+  obtains cs where
+    "hlInferWitnessConstsK (take t xs) (hlPrefixForalls (drop t xs) core)
+       (length (take t xs)) source = Some cs"
+    "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)) source =
+       Some (hlPrefixForalls (drop t xs) core)"
+    "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)). c \<notin> F"
+proof -
+  obtain cs where inf: "hlInferWitnessConstsK xs (hlPrefixForalls (drop t xs) core) t source = Some cs"
+    and abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) source =
+       Some (hlPrefixForalls (drop t xs) core)"
+    and fresh: "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)). c \<notin> F"
+    using attempt
+    by (cases "hlInferWitnessConstsK xs (hlPrefixForalls (drop t xs) core) t source")
+       (auto simp: hlForallAttempt_def Let_def)
+  have inf': "hlInferWitnessConstsK (take t xs) (hlPrefixForalls (drop t xs) core)
+       (length (take t xs)) source = Some cs"
+    using inf t by (simp add: hlInferWitnessConstsK_def min_absorb2)
+  have zip: "zip (take t xs) cs = zip xs cs"
+    by (rule hl_zip_take_of_length_le) (use hlInferWitnessConstsK_length[OF inf] in simp)
+  from abst fresh have
+    "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)) source =
+       Some (hlPrefixForalls (drop t xs) core)"
+    "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)). c \<notin> F"
+    by (simp_all add: zip)
+  with inf' show thesis by (rule that)
+qed
+
 lemma hlZippedPair_first_in_left:
   assumes "(x,a) \<in> set (zip xs cs)"
   shows "x \<in> set xs"
@@ -1300,7 +1350,7 @@ section \<open>Eigenconstant rules are semantically sound\<close>
 
 theorem hlForallIntroduction_sound:
   assumes standard: "hlStandardInterpretation M"
-      and goal_split: "hlCollectForalls goal = (xs,core)"
+      and goal_split: "goal = hlPrefixForalls xs core"
       and inferred: "hlInferWitnessConstsK xs core (length xs) source =
         Some cs"
       and pairs: "pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''')
@@ -1368,9 +1418,7 @@ proof -
     from source_true_at_variant abstraction_equivalence
     show "hlSatisfies M variant core" by simp
   qed
-  have goal_rebuilt: "hlPrefixForalls xs core = goal"
-    using hlCollectForalls_rebuild[of goal] goal_split by simp
-  from prefix_true goal_rebuilt show ?thesis by simp
+  from prefix_true goal_split show ?thesis by simp
 qed
 
 theorem hlExistentialElimination_sound:
@@ -2289,29 +2337,29 @@ next
   obtain xs core where goal_split:
       "hlCollectForalls (hlFormula l) = (xs,core)"
     by (cases "hlCollectForalls (hlFormula l)") auto
-  have nonempty: "xs \<noteq> []"
+  obtain t where t_le: "t \<le> length xs"
+      and attempt: "hlForallAttempt (hlAssumptionConstants P (hlReferences lm))
+                      (hlFormula lm) xs core t"
+      and refs: "hlReferences l = hlReferences lm"
     using rule_ok HL_ForallIntro lookup goal_split
-    by (simp add: hlRuleOK_def Let_def split: option.splits)
-  have infer_not_none:
-      "hlInferWitnessConstsK xs core (length xs) (hlFormula lm) \<noteq> None"
-    using rule_ok HL_ForallIntro lookup goal_split
-    by (cases "hlInferWitnessConstsK xs core (length xs) (hlFormula lm)")
-       (simp_all add: hlRuleOK_def Let_def)
+    by (auto simp: hlRuleOK_def Let_def list_ex_iff less_Suc_eq_le simp del: upt_Suc)
   obtain cs where inferred:
-      "hlInferWitnessConstsK xs core (length xs) (hlFormula lm) = Some cs"
-    using infer_not_none
-    by (cases "hlInferWitnessConstsK xs core (length xs) (hlFormula lm)") auto
-  let ?pairs = "filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)"
+      "hlInferWitnessConstsK (take t xs) (hlPrefixForalls (drop t xs) core)
+         (length (take t xs)) (hlFormula lm) = Some cs"
+    and abstracted: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs))
+         (hlFormula lm) = Some (hlPrefixForalls (drop t xs) core)"
+    and checked_fresh: "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)).
+         c \<notin> hlAssumptionConstants P (hlReferences lm)"
+    by (rule hlForallAttempt_spec[OF attempt t_le])
+  let ?pairs = "filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip (take t xs) cs)"
   have conditions:
-      "hlAbstractMany ?pairs (hlFormula lm) = Some core"
+      "hlAbstractMany ?pairs (hlFormula lm) = Some (hlPrefixForalls (drop t xs) core)"
       "hlReferences l = hlReferences lm"
-    using rule_ok HL_ForallIntro lookup goal_split inferred
-    by (simp_all add: hlRuleOK_def Let_def)
-  have checked_fresh:
-      "\<forall>a b. (a,b) \<in> set (zip xs cs) \<and> b \<noteq> STR '''' \<longrightarrow>
-        b \<notin> hlAssumptionConstants P (hlReferences lm)"
-    using rule_ok HL_ForallIntro lookup goal_split inferred
-    by (simp add: hlRuleOK_def Let_def; blast)
+    using abstracted refs by simp_all
+  have goal_parts:
+      "hlFormula l = hlPrefixForalls (take t xs) (hlPrefixForalls (drop t xs) core)"
+    using hlCollectForalls_rebuild[of "hlFormula l"] goal_split
+    by (simp add: hlPrefixForalls_take_drop)
   have lm_member: "lm \<in> set P"
     by (rule hlLookupLine_in_set[OF lookup])
   have lm_closed: "hlReferences lm \<subseteq> hlLineNumber `
@@ -2357,7 +2405,7 @@ next
   qed
   show ?thesis
     by (rule hlForallIntroduction_sound
-        [OF standard goal_split inferred refl conditions(1) fresh
+        [OF standard goal_parts inferred refl conditions(1) fresh
             source_follows formulas_true])
 next
   case (HL_ExistsElim m a c)

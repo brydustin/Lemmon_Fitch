@@ -285,16 +285,10 @@ theorem hlRuleOK_ForallIntro {P : HlProof} {l lm : HlLine} {m : Int} {G : List H
     (step : hlForallIntroStep lm.hlFormula l.hlFormula G = true)
     (sub : ∀ c ∈ hlAssumptionConstants P lm.hlReferences, c ∈ hlConstantsInScope G)
     (refs : l.hlReferences = lm.hlReferences) : hlRuleOK P l = true := by
-  simp only [hlForallIntroStep, Bool.and_eq_true] at step
-  simp only [hlRuleOK, j, lu, refs]
-  rw [Bool.and_eq_true]; refine ⟨step.1, ?_⟩
-  have h2 := step.2
-  split at h2
-  · rename_i cs hcs
-    rw [hcs]
-    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h2 ⊢
-    exact ⟨⟨h2.1, fun xc hxc hin => by simpa using h2.2 xc hxc |> fun h => h (sub _ hin)⟩, trivial⟩
-  · cases h2
+  simp only [hlForallIntroStep, Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq] at step
+  simp only [hlRuleOK, j, lu, refs, Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq, and_true]
+  obtain ⟨hne, t, ht, ha⟩ := step
+  exact ⟨hne, t, ht, hlForallAttempt_mono ha sub⟩
 
 theorem hlRuleOK_ExistsElim {P : HlProof} {l lm la lc : HlLine} {m x c : Int} {G : List HlFormula}
     (j : l.hlJustification = .existsElim m x c) (hm : hlLookupLine P m = some lm)

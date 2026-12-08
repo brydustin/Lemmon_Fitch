@@ -55,6 +55,42 @@ lemma hl_exists_premise_scope_tree_repaired:
    | Some d \<Rightarrow> hlFitchCorrect (hlDerivationToFitch d)"
   by eval
 
+section \<open>\<forall> Intro on part of a quantifier prefix\<close>
+
+text \<open>Line 3 generalises \<open>b\<close> alone; the inner \<open>\<forall>x\<close> stands on the cited line. In the second
+  proof \<open>b\<close> occurs in the assumption the line depends on, so the step is rejected.\<close>
+
+definition hl_partial_forall_source :: hl_proof where
+  "hl_partial_forall_source =
+     [HL_ProofLine 1 (HL_ForAll (STR ''z'') (HL_ForAll (STR ''x'')
+        (HL_Predicate (STR ''R'') [HL_Var (STR ''x''), HL_Var (STR ''z'')]))) HL_Assumption {1},
+      HL_ProofLine 2 (HL_ForAll (STR ''x'')
+        (HL_Predicate (STR ''R'') [HL_Var (STR ''x''), HL_Const (STR ''b'')])) (HL_ForallElim 1) {1},
+      HL_ProofLine 3 (HL_ForAll (STR ''y'') (HL_ForAll (STR ''x'')
+        (HL_Predicate (STR ''R'') [HL_Var (STR ''x''), HL_Var (STR ''y'')]))) (HL_ForallIntro 2) {1}]"
+
+lemma hl_partial_forall_verified:
+  "hlVerifiedCorrect hl_partial_forall_source"
+  by eval
+
+lemma hl_partial_forall_checked:
+  "case hlLemmonToFitchChecked hl_partial_forall_source of
+     Inl _ \<Rightarrow> False
+   | Inr (r,F) \<Rightarrow>
+       hlFitchCorrect F \<and> hlConclusion (\<delta>\<^sub>H F) = hlConclusion hl_partial_forall_source"
+  by eval
+
+definition hl_partial_forall_eigen_source :: hl_proof where
+  "hl_partial_forall_eigen_source =
+     [HL_ProofLine 1 (HL_ForAll (STR ''x'')
+        (HL_Predicate (STR ''R'') [HL_Var (STR ''x''), HL_Const (STR ''b'')])) HL_Assumption {1},
+      HL_ProofLine 2 (HL_ForAll (STR ''y'') (HL_ForAll (STR ''x'')
+        (HL_Predicate (STR ''R'') [HL_Var (STR ''x''), HL_Var (STR ''y'')]))) (HL_ForallIntro 1) {1}]"
+
+lemma hl_partial_forall_eigen_rejected:
+  "map (hlLineOK hl_partial_forall_eigen_source) hl_partial_forall_eigen_source = [True, False]"
+  by eval
+
 section \<open>Every authoritative rule has a checked tree example\<close>
 
 lemma hl_all_rules_tree_examples:

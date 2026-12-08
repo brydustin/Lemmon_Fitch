@@ -164,15 +164,9 @@ theorem hlUnfoldDerivation_represents {P : HlProof} (correct : hlCorrect P = tru
                 | (unfold hlForallElimStep; split at r <;> simp_all)
                 | (unfold hlExistsIntroStep; split at r <;> simp_all)
                 | (unfold hlForallIntroStep
-                   simp only [Bool.and_eq_true] at r ⊢
-                   refine ⟨r.1, ?_⟩
-                   have r2 := r.2
-                   split
-                   · rename_i cs hcs
-                     simp only [hcs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at r2 ⊢
-                     refine ⟨r2.1.1, fun xc hx hc => r2.1.2 xc hx ?_⟩
-                     exact hlSourceAsm_constants ope hc
-                   · rename_i hcs; simp [hcs] at r2)
+                   simp only [Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq] at r ⊢
+                   obtain ⟨⟨hne, t, ht, ha⟩, -⟩ := r
+                   exact ⟨hne, t, ht, hlForallAttempt_mono ha fun c hc => hlSourceAsm_constants ope hc⟩)
             · simp only [hlRuleOpen] at h
               rw [refs, hj] at *
               exact hlSourceAsm_mono (inU hlm (by simp [hlCitedLines])) (ope nf h)

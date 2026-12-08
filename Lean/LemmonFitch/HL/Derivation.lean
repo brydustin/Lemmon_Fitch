@@ -60,11 +60,7 @@ def hlExistsIntroStep (source goal : HlFormula) : Bool :=
 
 def hlForallIntroStep (source goal : HlFormula) (G : List HlFormula) : Bool :=
   let c := hlCollectForalls goal
-  c.1 ≠ [] && match hlInferWitnessConstsK c.1 c.2 c.1.length source with
-    | some cs =>
-        let pairs := (c.1.zip cs).filter fun xc => xc.2 ≠ ""
-        decide (hlAbstractMany pairs source = some c.2) && pairs.all fun xc => xc.2 ∉ hlConstantsInScope G
-    | none => false
+  c.1 ≠ [] && (List.range' 1 c.1.length).any (hlForallAttempt (hlConstantsInScope G) source c.1 c.2)
 
 def hlExistsElimStep (source assumption goal : HlFormula) (G : List HlFormula) : Bool :=
   let s := hlCollectExists source
@@ -88,13 +84,9 @@ theorem hlConstantsInScope_mono {G H : List HlFormula} (h : ∀ p ∈ G, p ∈ H
 theorem hlForallIntroStep_antitone {p q : HlFormula} {G H : List HlFormula}
     (h : hlForallIntroStep p q H = true) (sub : ∀ r ∈ G, r ∈ H) : hlForallIntroStep p q G = true := by
   unfold hlForallIntroStep at h ⊢
-  simp only [Bool.and_eq_true] at h ⊢
-  refine ⟨h.1, ?_⟩
-  have h2 := h.2
-  split at h2
-  · simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h2 ⊢
-    exact ⟨h2.1, fun xc hxc hn => h2.2 xc hxc (hlConstantsInScope_mono sub hn)⟩
-  · cases h2
+  simp only [Bool.and_eq_true, List.any_eq_true] at h ⊢
+  obtain ⟨hne, t, ht, ha⟩ := h
+  exact ⟨hne, t, ht, hlForallAttempt_mono ha fun c hc => hlConstantsInScope_mono sub hc⟩
 
 theorem hlExistsElimStep_antitone {p a q : HlFormula} {G H : List HlFormula}
     (h : hlExistsElimStep p a q H = true) (sub : ∀ r ∈ G, r ∈ H) : hlExistsElimStep p a q G = true := by

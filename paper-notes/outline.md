@@ -75,7 +75,7 @@ Isabelle/HOL and Lean 4.
   soundness; the checker omitted it, so one bare subproof "proved" anything.
 - Other checker defects: structure check compares numbers, not order;
   tree route classified assumptions globally (dead branches).
-- Generated Haskell/SML kernels; 9,874 differential comparisons, no
+- Generated Haskell/SML kernels; 10,074 differential comparisons, no
   disagreement.
 - Regression corpus and sixteen student proofs: neither obstruction occurred
   in student work (Halvorson's empirical finding).

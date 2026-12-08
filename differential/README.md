@@ -37,7 +37,8 @@ returned `True` would pass it.
 **Hand-written extras.** His corpus uses only 13 of the 21 rules. `Extra.hs`
 adds proofs for the eight it never uses — `OrElim`, `EqIntro`, `EqElim`,
 `LEM`, `PropTaut`, `IffIntro`, `IffElim`, `QN` — which are also the rules the
-audit flagged. They need not be valid: agreement is what is measured, so a
+audit flagged. Two more apply ∀ Intro to part of a quantifier prefix, which
+the corpus never does. They need not be valid: agreement is what is measured, so a
 proof both checkers reject is as informative as one both accept.
 
 **Phase 2, mutation.** Every line of every proof is corrupted several ways
@@ -47,12 +48,12 @@ exercises the rejection path, and where a real disagreement would surface.
 
 ## Result
 
-**Verdicts** (`RESULT.txt`): 9,874 line comparisons, 2,706 of them rejections,
+**Verdicts** (`RESULT.txt`): 10,074 line comparisons, 2,803 of them rejections,
 **0 disagreements**. His own regression suite (`test/Tests.hs`) also passes
 unmodified against the shim in `shim/`, which replaces his `LemmonChecker`
 module with one backed by the generated kernel.
 
-**Messages** (`RESULT.messages`): of 860 rejections, **all 860 reproduce his
+**Messages** (`RESULT.messages`): of 890 rejections, **all 890 reproduce his
 message byte for byte**.
 
 The messages come from `hlLineError`, which Isabelle proves reports no error

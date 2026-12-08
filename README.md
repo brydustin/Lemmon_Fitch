@@ -10,7 +10,9 @@ kernel generated from it.
 
 The original 14-page draft is preserved unchanged in
 [`reference/original-paper/`](reference/original-paper/README.md). The paper
-under `reference/lemmon-checker-main/paper/` is a later revision.
+under `reference/lemmon-checker-main/paper/` is a later revision. The
+checker's source in `reference/lemmon-checker-main/src/` is that of commit
+`9ad77d0` of [hhalvors/lemmon-checker](https://github.com/hhalvors/lemmon-checker).
 [`ORIGINAL_PAPER_COMPARISON.md`](ORIGINAL_PAPER_COMPARISON.md) maps the original
 claims to their formal statements and corrections.
 

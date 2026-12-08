@@ -131,15 +131,9 @@ theorem hlRuleOKG_eigen_antitone {src dst : HlAsmSrc} {P : HlProof} {l : HlLine}
       simp only [hlRuleOKG] at acc ⊢
       split
       · rename_i lm hlm
-        simp only [hlm, Bool.and_eq_true] at acc
-        rw [Bool.and_eq_true]
-        refine ⟨acc.1, ?_⟩
-        have acc := acc.2
-        split
-        · rename_i cs hcs
-          simp only [hcs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at acc ⊢
-          exact ⟨⟨acc.1.1, fun xc hx h => acc.1.2 xc hx (sm _ h)⟩, acc.2⟩
-        · rename_i hcs; simp [hcs] at acc
+        simp only [hlm, Bool.and_eq_true, List.any_eq_true] at acc ⊢
+        obtain ⟨⟨hne, t, ht, ha⟩, hG⟩ := acc
+        exact ⟨⟨hne, t, ht, hlForallAttempt_mono ha sm⟩, hG⟩
       · rename_i hlm; simp [hlm] at acc
   | existsElim m a c =>
       simp only [hlRuleOKG] at acc ⊢

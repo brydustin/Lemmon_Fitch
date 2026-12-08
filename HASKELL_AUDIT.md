@@ -85,10 +85,11 @@ it, and are fixed at the Isabelle source:
     Int_of_integer Integer`.
 
 **Differential test.** `differential/` compares the generated checker with his,
-per line, through his public API. On 9,874 comparisons --- his 14-proof corpus,
-twelve hand-written proofs covering the eight rules his corpus never uses, and
-1,728 systematic mutants, with 2,706 of the comparisons being rejections ---
-there were **no verdict disagreements**, and **all 860 rejection messages
+per line, through his public API. On 10,074 comparisons --- his 14-proof corpus,
+twelve hand-written proofs covering the eight rules his corpus never uses, two
+applying ∀ Intro to part of a quantifier prefix, and 1,803 systematic mutants,
+with 2,803 of the comparisons being rejections --- there were **no verdict
+disagreements**, and **all 890 rejection messages
 reproduce his text byte for byte**. His own `test/Tests.hs` also passes against
 a shim that replaces `LemmonChecker` with the generated kernel.
 

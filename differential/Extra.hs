@@ -1,5 +1,6 @@
 -- | Hand-written proofs exercising the eight rules his eval corpus never uses:
--- OrElim, EqIntro, EqElim, LEM, PropTaut, IffIntro, IffElim, QN.
+-- OrElim, EqIntro, EqElim, LEM, PropTaut, IffIntro, IffElim, QN.  Two more
+-- apply ∀ Intro to part of a quantifier prefix, which the corpus never does.
 --
 -- These need not be VALID.  The differential test measures agreement between
 -- the two checkers, so a proof both reject is as informative as one both
@@ -58,4 +59,12 @@ extraProofs =
                  , ln 3 (P.Not p_) (P.MT 1 2) [1,2] ])
   , ("Boolean",  [ ln 1 (P.Boolean True) P.Assumption [1]
                  , ln 2 (P.And (P.Boolean True) r_) P.Assumption [2] ])
+  , ("ForallPartial",
+                 [ ln 1 (P.ForAll "z" (P.ForAll "x" (rxy "x" (P.Var "z")))) P.Assumption [1]
+                 , ln 2 (P.ForAll "x" (rxy "x" (P.Const "b"))) (P.ForallElim 1) [1]
+                 , ln 3 (P.ForAll "y" (P.ForAll "x" (rxy "x" (P.Var "y")))) (P.ForallIntro 2) [1] ])
+  , ("ForallPartialEigen",
+                 [ ln 1 (P.ForAll "x" (rxy "x" (P.Const "b"))) P.Assumption [1]
+                 , ln 2 (P.ForAll "y" (P.ForAll "x" (rxy "x" (P.Var "y")))) (P.ForallIntro 1) [1] ])
   ]
+  where rxy x t = P.Predicate "R" [P.Var x, t]

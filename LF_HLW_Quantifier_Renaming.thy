@@ -85,6 +85,35 @@ proof -
         hlRenameFormula_prefix_exists list_ex_iff)
 qed
 
+lemma hlForallAttempt_rename:
+  assumes attempt: "hlForallAttempt (hlConstantsInScope G) p xs core t"
+      and marker: "old \<noteq> STR ''''" "new \<noteq> STR ''''"
+      and fresh: "new \<notin> hlConstantsInFormula p" "new \<notin> hlConstantsInFormula core"
+        "new \<notin> hlConstantsInScope G"
+  shows "hlForallAttempt (hlConstantsInScope (map (hlRenameFormula old new) G))
+    (hlRenameFormula old new p) xs (hlRenameFormula old new core) t"
+proof -
+  let ?tail = "hlPrefixForalls (drop t xs) core"
+  from attempt obtain cs where checks:
+    "hlInferWitnessConstsK xs ?tail t p = Some cs"
+    "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) p = Some ?tail"
+    "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
+      c \<notin> hlConstantsInScope G"
+    by (auto simp: hlForallAttempt_def Let_def split: option.splits)
+  have tail_fresh: "new \<notin> hlConstantsInFormula ?tail"
+    using fresh(2) by simp
+  have pairs_fresh: "new \<notin> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))"
+    by (rule hlWitnessPairs_fresh[OF checks(1) fresh(1) marker(2)])
+  note inferred = hlInferWitnessConstsK_rename[OF checks(1) marker(1) tail_fresh fresh(1)]
+  note abstracted = hlRenameFormula_abstract_many[OF fresh(1) pairs_fresh, of old]
+  from checks inferred abstracted pairs_fresh fresh(3) show ?thesis
+    apply (auto simp: hlForallAttempt_def Let_def hlRenameFormula_prefix_foralls
+        hlRenameWitnessPairs[OF marker] hlConstantsInScope_rename)
+    apply (auto simp: hlRenameName_def split: if_splits)
+    apply (force simp: image_iff)+
+    done
+qed
+
 lemma hlForallIntroStep_rename:
   assumes step: "hlForallIntroStep p q G"
       and marker: "old \<noteq> STR ''''" "new \<noteq> STR ''''"
@@ -94,24 +123,14 @@ lemma hlForallIntroStep_rename:
     (map (hlRenameFormula old new) G)"
 proof -
   obtain xs core where goal: "hlCollectForalls q = (xs,core)" by (cases "hlCollectForalls q") auto
-  from step obtain cs where checks: "xs \<noteq> []"
-    "hlInferWitnessConstsK xs core (length xs) p = Some cs"
-    "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) p = Some core"
-    "\<forall>c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-      c \<notin> hlConstantsInScope G"
-    by (auto simp: hlForallIntroStep_def goal Let_def split: option.splits)
+  from step goal obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and attempt: "hlForallAttempt (hlConstantsInScope G) p xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
   have core_fresh: "new \<notin> hlConstantsInFormula core"
     using fresh(2) hlCollectForalls_constants[of q] by (simp add: goal)
-  have pairs_fresh: "new \<notin> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))"
-    by (rule hlWitnessPairs_fresh[OF checks(2) fresh(1) marker(2)])
-  note inferred = hlInferWitnessConstsK_rename[OF checks(2) marker(1) core_fresh fresh(1)]
-  note abstracted = hlRenameFormula_abstract_many[OF fresh(1) pairs_fresh, of old]
-  from checks inferred abstracted pairs_fresh fresh(3) show ?thesis
-    apply (auto simp: hlForallIntroStep_def hlRenameFormula_collect_foralls goal Let_def
-        hlRenameWitnessPairs[OF marker] hlConstantsInScope_rename)
-    apply (auto simp: hlRenameName_def split: if_splits)
-    apply (force simp: image_iff)+
-    done
+  from hlForallAttempt_rename[OF attempt marker fresh(1) core_fresh fresh(3)] ne t show ?thesis
+    by (auto simp: hlForallIntroStep_def Let_def hlRenameFormula_collect_foralls goal list_ex_iff
+        simp del: upt_Suc)
 qed
 lemma hlExistsElimStep_rename:
   assumes step: "hlExistsElimStep p a q G"

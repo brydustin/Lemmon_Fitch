@@ -279,21 +279,31 @@ theorem hlWitness_removed {ys : List HlName} {cs : List HlName} {q r : HlFormula
   have inc := (hlInferWitnessConstsK_constants inf w.2 (List.of_mem_zip hw'.1).2).resolve_left ne
   refine ⟨inc, fun h => ((hlAbstractMany_removes abst _).1 h).2 (List.mem_map_of_mem hw)⟩
 
+/-- An attempt of ∀ Intro stays successful for any forbidden list that avoids the constants
+it generalises, which are constants of the source and not of the core. -/
+theorem hlForallAttempt_scope {F F' : List HlName} {src core : HlFormula} {xs : List HlName} {t : Nat}
+    (h : hlForallAttempt F src xs core t = true)
+    (disj : ∀ c ∈ hlConstantsInFormula src, c ∉ hlConstantsInFormula core → c ∉ F') :
+    hlForallAttempt F' src xs core t = true := by
+  unfold hlForallAttempt at h ⊢
+  dsimp only at h ⊢
+  split at h
+  · rename_i cs inf
+    simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h ⊢
+    refine ⟨h.1, fun w hw => ?_⟩
+    obtain ⟨inc, nr⟩ := hlWitness_removed inf h.1 hw
+    exact disj _ inc (by rwa [hlPrefixForalls_constants] at nr)
+  · cases h
+
 theorem hlForallIntroStep_scope {src goal : HlFormula} {G H : List HlFormula}
     (step : hlForallIntroStep src goal G = true)
     (disj : ∀ c ∈ hlConstantsInFormula src, c ∉ hlConstantsInFormula goal → c ∉ hlConstantsInScope H) :
     hlForallIntroStep src goal H = true := by
   unfold hlForallIntroStep at step ⊢
-  simp only [Bool.and_eq_true] at step ⊢
-  refine ⟨step.1, ?_⟩
-  have s2 := step.2
-  split at s2
-  · rename_i cs inf
-    simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at s2 ⊢
-    refine ⟨s2.1, fun w hw => ?_⟩
-    obtain ⟨inc, nr⟩ := hlWitness_removed inf s2.1 hw
-    exact disj _ inc (by rw [← hlCollectForalls_constants goal]; exact nr)
-  · cases s2
+  simp only [Bool.and_eq_true, List.any_eq_true] at step ⊢
+  obtain ⟨hne, t, ht, ha⟩ := step
+  exact ⟨hne, t, ht, hlForallAttempt_scope ha fun c hc nc =>
+    disj c hc (by rwa [hlCollectForalls_constants] at nc)⟩
 
 theorem hlExistsElimStep_scope {src asm goal : HlFormula} {G H : List HlFormula}
     (step : hlExistsElimStep src asm goal G = true)
@@ -321,14 +331,10 @@ theorem hlRuleOKG_ForallIntro {src : HlAsmSrc} {P : HlProof} {l lm : HlLine} {m 
     (sub : ∀ c ∈ hlAssumptionConstants P (src P l.hlLineNumber lm.hlReferences), c ∈ hlConstantsInScope G)
     (refs : l.hlReferences = lm.hlReferences) : hlRuleOKG src P l = true := by
   unfold hlForallIntroStep at step
-  simp only [hlRuleOKG, j, lu, refs, Bool.and_eq_true, decide_true] at step ⊢
-  refine ⟨step.1, ?_⟩
-  have s2 := step.2
-  split at s2
-  · rename_i cs inf
-    simp only [inf, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at s2 ⊢
-    exact ⟨⟨s2.1, fun xc hx h => s2.2 xc hx (sub _ h)⟩, by simp⟩
-  · cases s2
+  simp only [hlRuleOKG, j, lu, refs, Bool.and_eq_true, decide_true, List.any_eq_true,
+    decide_eq_true_eq, and_true] at step ⊢
+  obtain ⟨hne, t, ht, ha⟩ := step
+  exact ⟨hne, t, ht, hlForallAttempt_mono ha sub⟩
 
 theorem hlRuleOKG_ExistsElim {src : HlAsmSrc} {P : HlProof} {l lm la lc : HlLine} {m x c : Int}
     {G : List HlFormula} (j : l.hlJustification = .existsElim m x c) (hm : hlLookupLine P m = some lm)
@@ -570,19 +576,12 @@ theorem hlRuleOK_ForallIntro_scope {P : HlProof} {l lm : HlLine} {m : Int} {H : 
     (disj : ∀ c ∈ hlConstantsInFormula lm.hlFormula, c ∉ hlConstantsInFormula l.hlFormula →
       c ∉ hlConstantsInScope H) :
     hlForallIntroStep lm.hlFormula l.hlFormula H = true := by
-  simp only [hlRuleOK, j, lu, Bool.and_eq_true] at ok
+  simp only [hlRuleOK, j, lu, Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq] at ok
   unfold hlForallIntroStep
-  simp only [Bool.and_eq_true]
-  refine ⟨ok.1, ?_⟩
-  have s2 := ok.2
-  split at s2
-  · rename_i cs inf
-    simp only [Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at s2
-    simp only [inf, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq]
-    refine ⟨s2.1.1, fun w hw => ?_⟩
-    obtain ⟨inc, nr⟩ := hlWitness_removed inf s2.1.1 hw
-    exact disj _ inc (by rw [← hlCollectForalls_constants l.hlFormula]; exact nr)
-  · cases s2
+  simp only [Bool.and_eq_true, List.any_eq_true, decide_eq_true_eq]
+  obtain ⟨⟨hne, t, ht, ha⟩, -⟩ := ok
+  exact ⟨hne, t, ht, hlForallAttempt_scope ha fun c hc nc =>
+    disj c hc (by rwa [hlCollectForalls_constants] at nc)⟩
 
 theorem hlRuleOK_ExistsElim_scope {P : HlProof} {l lm la lc : HlLine} {m x c : Int} {H : List HlFormula}
     (ok : hlRuleOK P l = true) (j : l.hlJustification = .existsElim m x c) (hm : hlLookupLine P m = some lm)

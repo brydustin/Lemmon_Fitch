@@ -81,12 +81,7 @@ definition hlForallIntroStep ::
   "hlForallIntroStep source goal G \<longleftrightarrow>
      (let (xs,p) = hlCollectForalls goal
       in xs \<noteq> [] \<and>
-         (case hlInferWitnessConstsK xs p (length xs) source of
-            Some cs \<Rightarrow>
-              (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
-               in hlAbstractMany pairs source = Some p \<and>
-                  (\<forall>c \<in> snd ` set pairs. c \<notin> hlConstantsInScope G))
-          | None \<Rightarrow> False))"
+         list_ex (hlForallAttempt (hlConstantsInScope G) source xs p) [1..<Suc (length xs)])"
 
 definition hlExistsElimStep ::
   "hl_formula \<Rightarrow> hl_formula \<Rightarrow> hl_formula \<Rightarrow>
@@ -114,11 +109,19 @@ lemma hlConstantsInScope_mono:
   by (auto simp: hlConstantsInScope_def)
 
 lemma hlForallIntroStep_antitone:
-  "hlForallIntroStep p q H \<Longrightarrow> set G \<subseteq> set H \<Longrightarrow>
-   hlForallIntroStep p q G"
-  unfolding hlForallIntroStep_def
-  using hlConstantsInScope_mono[of G H]
-  by (auto simp: Let_def split: prod.splits option.splits)
+  assumes step: "hlForallIntroStep p q H" and sub: "set G \<subseteq> set H"
+  shows "hlForallIntroStep p q G"
+proof -
+  obtain xs core where xc: "hlCollectForalls q = (xs,core)"
+    by (cases "hlCollectForalls q") auto
+  from step xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt (hlConstantsInScope H) p xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+  have "hlForallAttempt (hlConstantsInScope G) p xs core t"
+    by (rule hlForallAttempt_mono[OF att hlConstantsInScope_mono[OF sub]])
+  with ne t xc show ?thesis
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+qed
 
 lemma hlExistsElimStep_antitone:
   "hlExistsElimStep p a q H \<Longrightarrow> set G \<subseteq> set H \<Longrightarrow>

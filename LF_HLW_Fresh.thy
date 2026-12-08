@@ -283,6 +283,22 @@ lemma set_hlExistsRepairConstants:
      hlConstantsInScope scope"
   by (simp add: hlExistsRepairConstants_def)
 
+lemma hlForallAttempt_witness:
+  assumes attempt: "hlForallAttempt F src xs core t"
+      and c: "c \<in> hlConstantsInFormula src"
+      and nc: "c \<notin> hlConstantsInFormula core"
+  shows "c \<notin> F \<and> c \<noteq> STR ''''"
+proof -
+  from attempt obtain cs where
+    abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) src =
+             Some (hlPrefixForalls (drop t xs) core)"
+    and fresh: "\<forall>w \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)). w \<notin> F"
+    by (auto simp: hlForallAttempt_def Let_def split: option.splits)
+  have "c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))"
+    using hlAbstractMany_constants[OF abst] c nc by auto
+  then show ?thesis using fresh by auto
+qed
+
 lemma hlForallIntroStep_witness:
   assumes step: "hlForallIntroStep src goal G"
       and c: "c \<in> hlConstantsInFormula src"
@@ -291,16 +307,11 @@ lemma hlForallIntroStep_witness:
 proof -
   obtain xs core where xc: "hlCollectForalls goal = (xs,core)"
     by (cases "hlCollectForalls goal") auto
-  from step xc obtain cs where
-    abst: "hlAbstractMany (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)) src = Some core"
-    and fresh: "\<forall>w \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)).
-                  w \<notin> hlConstantsInScope G"
-    by (auto simp: hlForallIntroStep_def Let_def split: option.splits)
-  have core: "hlConstantsInFormula core = hlConstantsInFormula goal"
-    using hlCollectForalls_constants[of goal] xc by simp
-  have "c \<in> snd ` set (filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs))"
-    using hlAbstractMany_constants[OF abst] c nc core by auto
-  then show ?thesis using fresh by auto
+  from step xc obtain t where attempt: "hlForallAttempt (hlConstantsInScope G) src xs core t"
+    by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+  have "c \<notin> hlConstantsInFormula core"
+    using hlCollectForalls_constants[of goal] xc nc by simp
+  then show ?thesis by (rule hlForallAttempt_witness[OF attempt c])
 qed
 
 lemma hlExistsElimStep_witness:

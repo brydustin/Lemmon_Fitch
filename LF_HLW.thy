@@ -175,6 +175,26 @@ definition hlExcludedMiddle :: "hl_formula \<Rightarrow> bool" where
 
 section \<open>The line checker\<close>
 
+text \<open>One attempt of \<forall> Intro on the cited formula: generalise the first \<open>t\<close>
+  variables of the goal's prefix, leaving the remaining quantifiers on the cited formula. No
+  generalised constant may be in \<open>forbidden\<close>.\<close>
+
+definition hlForallAttempt ::
+  "hl_name set \<Rightarrow> hl_formula \<Rightarrow> hl_name list \<Rightarrow> hl_formula \<Rightarrow> nat \<Rightarrow> bool" where
+  "hlForallAttempt forbidden source xs core t \<longleftrightarrow>
+     (let tailCore = hlPrefixForalls (drop t xs) core
+      in case hlInferWitnessConstsK xs tailCore t source of
+           Some cs \<Rightarrow>
+             (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
+              in hlAbstractMany pairs source = Some tailCore \<and>
+                 (\<forall>c \<in> snd ` set pairs. c \<notin> forbidden))
+         | None \<Rightarrow> False)"
+
+lemma hlForallAttempt_mono:
+  assumes "hlForallAttempt F source xs core t" and "F' \<subseteq> F"
+  shows "hlForallAttempt F' source xs core t"
+  using assms unfolding hlForallAttempt_def by (auto simp: Let_def split: option.splits)
+
 definition hlRuleOK :: "hl_proof \<Rightarrow> hl_line \<Rightarrow> bool" where
   "hlRuleOK P l \<longleftrightarrow>
      (let phi = hlFormula l; G = hlReferences l; j = hlJustification l
@@ -280,14 +300,9 @@ definition hlRuleOK :: "hl_proof \<Rightarrow> hl_line \<Rightarrow> bool" where
              Some lm \<Rightarrow>
                (let (xs,core) = hlCollectForalls phi
                 in xs \<noteq> [] \<and>
-                   (case hlInferWitnessConstsK xs core (length xs) (hlFormula lm) of
-                      Some cs \<Rightarrow>
-                        (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
-                         in hlAbstractMany pairs (hlFormula lm) = Some core \<and>
-                            (\<forall>c \<in> snd ` set pairs.
-                               c \<notin> hlAssumptionConstants P (hlReferences lm)) \<and>
-                            G = hlReferences lm)
-                    | None \<Rightarrow> False))
+                   list_ex (hlForallAttempt (hlAssumptionConstants P (hlReferences lm))
+                              (hlFormula lm) xs core) [1..<Suc (length xs)] \<and>
+                   G = hlReferences lm)
            | None \<Rightarrow> False)
       | HL_ExistsElim m a c \<Rightarrow>
           (case (hlLookupLine P m,hlLookupLine P a,hlLookupLine P c) of

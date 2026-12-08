@@ -1109,6 +1109,17 @@ val one_nat : nat = Nat (1 : IntInf.int);
 
 fun suc n = plus_nat n one_nat;
 
+fun max A_ a b = (if less_eq A_ a b then b else a);
+
+fun minus_nat m n =
+  Nat (max ord_integer (0 : IntInf.int)
+        (IntInf.- (integer_of_nat m, integer_of_nat n)));
+
+val zero_nat : nat = Nat (0 : IntInf.int);
+
+fun nth (x :: xs) n =
+  (if equal_nata n zero_nat then x else nth xs (minus_nat n one_nat));
+
 fun upt i j = (if less_nat i j then i :: upt (suc i) j else []);
 
 fun zip [] ys = []
@@ -1119,14 +1130,6 @@ fun list_all p [] = true
   | list_all p (x :: xs) = p x andalso list_all p xs;
 
 fun ball (Set xs) p = list_all p xs;
-
-fun max A_ a b = (if less_eq A_ a b then b else a);
-
-fun minus_nat m n =
-  Nat (max ord_integer (0 : IntInf.int)
-        (IntInf.- (integer_of_nat m, integer_of_nat n)));
-
-val zero_nat : nat = Nat (0 : IntInf.int);
 
 fun drop n [] = []
   | drop n (x :: xs) =
@@ -2433,13 +2436,75 @@ fun equal_option A_ NONE (SOME x2) = false
   | equal_option A_ (SOME x2) (SOME y2) = eq A_ x2 y2
   | equal_option A_ NONE NONE = true;
 
-fun insort_key B_ f x [] = [x]
-  | insort_key B_ f x (y :: ys) =
-    (if less_eq ((ord_preorder o preorder_order o order_linorder) B_) (f x)
-          (f y)
-      then x :: y :: ys else y :: insort_key B_ f x ys);
+fun apsnd f (x, y) = (x, f y);
 
-fun sort_key B_ f xs = foldr (insort_key B_ f) xs [];
+fun divmod_integer k l =
+  (if ((k : IntInf.int) = (0 : IntInf.int))
+    then ((0 : IntInf.int), (0 : IntInf.int))
+    else (if IntInf.< ((0 : IntInf.int), l)
+           then (if IntInf.< ((0 : IntInf.int), k)
+                  then IntInf.divMod (IntInf.abs k, IntInf.abs l)
+                  else let
+                         val (r, s) =
+                           IntInf.divMod (IntInf.abs k, IntInf.abs l);
+                       in
+                         (if ((s : IntInf.int) = (0 : IntInf.int))
+                           then (IntInf.~ r, (0 : IntInf.int))
+                           else (IntInf.- (IntInf.~ r, (1 : IntInf.int)),
+                                  IntInf.- (l, s)))
+                       end)
+           else (if ((l : IntInf.int) = (0 : IntInf.int))
+                  then ((0 : IntInf.int), k)
+                  else apsnd IntInf.~
+                         (if IntInf.< (k, (0 : IntInf.int))
+                           then IntInf.divMod (IntInf.abs k, IntInf.abs l)
+                           else let
+                                  val (r, s) =
+                                    IntInf.divMod (IntInf.abs k, IntInf.abs l);
+                                in
+                                  (if ((s : IntInf.int) = (0 : IntInf.int))
+                                    then (IntInf.~ r, (0 : IntInf.int))
+                                    else (IntInf.- (IntInf.~
+              r, (1 : IntInf.int)),
+   IntInf.- (IntInf.~ l, s)))
+                                end))));
+
+fun divide_integer k l = fst (divmod_integer k l);
+
+fun divide_nat m n = Nat (divide_integer (integer_of_nat m) (integer_of_nat n));
+
+fun part B_ f pivot [] = ([], ([], []))
+  | part B_ f pivot (x :: xs) =
+    let
+      val (lts, (eqs, gts)) = part B_ f pivot xs;
+      val xa = f x;
+    in
+      (if less ((ord_preorder o preorder_order o order_linorder) B_) xa pivot
+        then (x :: lts, (eqs, gts))
+        else (if less ((ord_preorder o preorder_order o order_linorder) B_)
+                   pivot xa
+               then (lts, (eqs, x :: gts)) else (lts, (x :: eqs, gts))))
+    end;
+
+fun nat_of_integer k = Nat (max ord_integer (0 : IntInf.int) k);
+
+fun sort_key B_ f xs =
+  (case xs of [] => [] | [_] => xs
+    | [x, y] =>
+      (if less_eq ((ord_preorder o preorder_order o order_linorder) B_) (f x)
+            (f y)
+        then xs else [y, x])
+    | _ :: _ :: _ :: _ =>
+      let
+        val (lts, (eqs, gts)) =
+          part B_ f
+            (f (nth xs
+                 (divide_nat (size_lista xs)
+                   (nat_of_integer (2 : IntInf.int)))))
+            xs;
+      in
+        sort_key B_ f lts @ eqs @ sort_key B_ f gts
+      end);
 
 fun sorted_list_of_set (A1_, A2_) (Set xs) =
   sort_key A2_ (fn x => x) (remdups A1_ xs);
@@ -2808,6 +2873,25 @@ fun hlExcludedMiddle p =
     | HL_Implies (_, _) => false | HL_Iff (_, _) => false
     | HL_ForAll (_, _) => false | HL_Exists (_, _) => false);
 
+fun hlPrefixForalls xs p = foldr (fn a => fn b => HL_ForAll (a, b)) xs p;
+
+fun hlForallAttempt forbidden source xs core t =
+  let
+    val tailCore = hlPrefixForalls (drop t xs) core;
+  in
+    (case hlInferWitnessConstsK xs tailCore t source of NONE => false
+      | SOME cs =>
+        let
+          val pairs =
+            filtera (fn xc => not (((snd xc) : string) = "")) (zip xs cs);
+        in
+          equal_option equal_hl_formula (hlAbstractMany pairs source)
+            (SOME tailCore) andalso
+            ball (image snd (Set pairs))
+              (fn c => not (member equal_literal c forbidden))
+        end)
+  end;
+
 fun hlContradiction p =
   (case p of HL_Predicate (_, _) => false | HL_Boolean _ => false
     | HL_Not _ => false
@@ -3095,25 +3179,11 @@ fun hlRuleOK p l =
               val (xs, core) = hlCollectForalls phi;
             in
               not (null xs) andalso
-                (case hlInferWitnessConstsK xs core (size_lista xs)
-                        (hlFormula lm)
-                  of NONE => false
-                  | SOME cs =>
-                    let
-                      val pairs =
-                        filtera (fn xc => not (((snd xc) : string) = ""))
-                          (zip xs cs);
-                    in
-                      equal_option equal_hl_formula
-                        (hlAbstractMany pairs (hlFormula lm))
-                        (SOME core) andalso
-                        (ball (image snd (Set pairs))
-                           (fn c =>
-                             not (member equal_literal c
-                                   (hlAssumptionConstants p
-                                     (hlReferences lm)))) andalso
-                          equal_set equal_int g (hlReferences lm))
-                    end)
+                (list_ex
+                   (hlForallAttempt (hlAssumptionConstants p (hlReferences lm))
+                     (hlFormula lm) xs core)
+                   (upt one_nat (suc (size_lista xs))) andalso
+                  equal_set equal_int g (hlReferences lm))
             end)
       | HL_ExistsElim (m, a, c) =>
         (case (hlLookupLine p m, (hlLookupLine p a, hlLookupLine p c))
@@ -4428,50 +4498,11 @@ fun boxPath p m =
 
 fun maxlen used = foldr (fn a => fn n => max ord_nat n (nlen a)) used zero_nat;
 
-fun apsnd f (x, y) = (x, f y);
-
-fun divmod_integer k l =
-  (if ((k : IntInf.int) = (0 : IntInf.int))
-    then ((0 : IntInf.int), (0 : IntInf.int))
-    else (if IntInf.< ((0 : IntInf.int), l)
-           then (if IntInf.< ((0 : IntInf.int), k)
-                  then IntInf.divMod (IntInf.abs k, IntInf.abs l)
-                  else let
-                         val (r, s) =
-                           IntInf.divMod (IntInf.abs k, IntInf.abs l);
-                       in
-                         (if ((s : IntInf.int) = (0 : IntInf.int))
-                           then (IntInf.~ r, (0 : IntInf.int))
-                           else (IntInf.- (IntInf.~ r, (1 : IntInf.int)),
-                                  IntInf.- (l, s)))
-                       end)
-           else (if ((l : IntInf.int) = (0 : IntInf.int))
-                  then ((0 : IntInf.int), k)
-                  else apsnd IntInf.~
-                         (if IntInf.< (k, (0 : IntInf.int))
-                           then IntInf.divMod (IntInf.abs k, IntInf.abs l)
-                           else let
-                                  val (r, s) =
-                                    IntInf.divMod (IntInf.abs k, IntInf.abs l);
-                                in
-                                  (if ((s : IntInf.int) = (0 : IntInf.int))
-                                    then (IntInf.~ r, (0 : IntInf.int))
-                                    else (IntInf.- (IntInf.~
-              r, (1 : IntInf.int)),
-   IntInf.- (IntInf.~ l, s)))
-                                end))));
-
 fun modulo_integer k l = snd (divmod_integer k l);
 
 fun modulo_nat m n = Nat (modulo_integer (integer_of_nat m) (integer_of_nat n));
 
-fun divide_integer k l = fst (divmod_integer k l);
-
-fun divide_nat m n = Nat (divide_integer (integer_of_nat m) (integer_of_nat n));
-
 fun char_of_nat x = (char_of_integer o integer_of_nat) x;
-
-fun nat_of_integer k = Nat (max ord_integer (0 : IntInf.int) k);
 
 fun digitsAux v =
   (if equal_nata v zero_nat then []
@@ -5184,25 +5215,12 @@ fun hlRuleOKG src p l =
               val (xs, core) = hlCollectForalls phi;
             in
               not (null xs) andalso
-                (case hlInferWitnessConstsK xs core (size_lista xs)
-                        (hlFormula lm)
-                  of NONE => false
-                  | SOME cs =>
-                    let
-                      val pairs =
-                        filtera (fn xc => not (((snd xc) : string) = ""))
-                          (zip xs cs);
-                    in
-                      equal_option equal_hl_formula
-                        (hlAbstractMany pairs (hlFormula lm))
-                        (SOME core) andalso
-                        (ball (image snd (Set pairs))
-                           (fn c =>
-                             not (member equal_literal c
-                                   (hlAssumptionConstants p
-                                     (src p (hlLineNumber l) g)))) andalso
-                          equal_set equal_int g (hlReferences lm))
-                    end)
+                (list_ex
+                   (hlForallAttempt
+                     (hlAssumptionConstants p (src p (hlLineNumber l) g))
+                     (hlFormula lm) xs core)
+                   (upt one_nat (suc (size_lista xs))) andalso
+                  equal_set equal_int g (hlReferences lm))
             end)
       | HL_ExistsElim (m, a, c) =>
         (case (hlLookupLine p m, (hlLookupLine p a, hlLookupLine p c))

@@ -60,6 +60,9 @@ datatype hl_check_error =
       \<comment> \<open>the cited line, not recognisable as an instance of the goal\<close>
   | HL_ForallIntroAbstraction
       \<comment> \<open>abstracting the instance does not give the goal's core\<close>
+  | HL_ForallIntroAssumedConstants "hl_name list" "int list"
+      \<comment> \<open>the generalised constants that occur in the assumptions, and the
+        dependencies of the cited line\<close>
   | HL_ForallElimNoConstants
       \<comment> \<open>no constants instantiate the eliminated variables\<close>
   | HL_ExistsIntroNotWitness
@@ -135,6 +138,24 @@ definition hlIsMT :: "hl_formula \<Rightarrow> hl_formula \<Rightarrow> hl_formu
         (HL_Implies phi psi, HL_Not psi', HL_Not phi') \<Rightarrow> psi = psi' \<and> phi = phi'
       | _ \<Rightarrow> False)"
 
+text \<open>Why one attempt of \<forall> Intro fails, ranked as the checker ranks it: a cited line that
+  is not an instance (0), a failed abstraction (1), a generalised constant in an assumption (2).\<close>
+
+definition hlForallAttemptError ::
+    "hl_name set \<Rightarrow> hl_formula \<Rightarrow> hl_name list \<Rightarrow> hl_formula \<Rightarrow> int \<Rightarrow> int list \<Rightarrow>
+      nat \<Rightarrow> (nat \<times> hl_check_error) option" where
+  "hlForallAttemptError forbidden source xs core m refs t =
+     (let tailCore = hlPrefixForalls (drop t xs) core
+      in case hlInferWitnessConstsK xs tailCore t source of
+           None \<Rightarrow> Some (0, HL_ForallIntroNotInstance m)
+         | Some cs \<Rightarrow>
+             (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
+              in if hlAbstractMany pairs source \<noteq> Some tailCore
+                 then Some (1, HL_ForallIntroAbstraction)
+                 else if (\<forall>c \<in> snd ` set pairs. c \<notin> forbidden) then None
+                 else Some (2, HL_ForallIntroAssumedConstants
+                                 (filter (\<lambda>c. c \<in> forbidden) (map snd pairs)) refs)))"
+
 text \<open>Which condition of a rule failed, when every citation resolves.  Only
   the rules whose wording the renderer distinguishes are refined here; the rest
   fall through to @{const HL_RuleRejected}, which names the rule.\<close>
@@ -169,15 +190,17 @@ fun hlRejectionReason ::
 | "hlRejectionReason P l (HL_ForallIntro m) n =
      (case hlLookupLine P m of
         Some lm \<Rightarrow>
-          (let (xs, core) = hlCollectForalls (hlFormula l)
+          (let (xs, core) = hlCollectForalls (hlFormula l);
+               F = hlAssumptionConstants P (hlReferences lm)
            in if xs = [] then HL_RuleRejected (HL_ForallIntro m) n
-              else (case hlInferWitnessConstsK xs core (length xs) (hlFormula lm) of
-                      None \<Rightarrow> HL_ForallIntroNotInstance m
-                    | Some cs \<Rightarrow>
-                        (let pairs = filter (\<lambda>xc. snd xc \<noteq> STR '''') (zip xs cs)
-                         in if hlAbstractMany pairs (hlFormula lm) \<noteq> Some core
-                              then HL_ForallIntroAbstraction
-                              else HL_RuleRejected (HL_ForallIntro m) n)))
+              else if list_ex (hlForallAttempt F (hlFormula lm) xs core) [1..<Suc (length xs)]
+              then HL_RuleRejected (HL_ForallIntro m) n
+              else snd (foldl (\<lambda>best e. if fst best < fst e then e else best)
+                     (0, HL_ForallIntroNotInstance m)
+                     (List.map_filter
+                        (hlForallAttemptError F (hlFormula lm) xs core m
+                           (sorted_list_of_set (hlReferences lm)))
+                        (rev [1..<Suc (length xs)]))))
       | None \<Rightarrow> HL_RuleRejected (HL_ForallIntro m) n)"
 | "hlRejectionReason P l (HL_ForallElim m) n =
      (case hlLookupLine P m of

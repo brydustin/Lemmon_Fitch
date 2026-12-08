@@ -19,6 +19,10 @@ theorem hlCollectExists_constants (p : HlFormula) :
     hlConstantsInFormula (hlPrefixExists xs p) = hlConstantsInFormula p := by
   induction xs <;> simp_all [hlPrefixExists, hlConstantsInFormula]
 
+@[simp] theorem hlPrefixForalls_constants (xs : List HlName) (p : HlFormula) :
+    hlConstantsInFormula (hlPrefixForalls xs p) = hlConstantsInFormula p := by
+  induction xs <;> simp_all [hlPrefixForalls, hlConstantsInFormula]
+
 theorem hlConstantsInScope_rename (old new : HlName) (G : List HlFormula) :
     hlConstantsInScope (G.map (hlRenameFormula old new)) = (hlConstantsInScope G).map (hlRenameName old new) := by
   simp [hlConstantsInScope, List.flatMap_map, hlRenameFormula_constants, List.map_flatMap]
@@ -89,28 +93,39 @@ theorem hlExistsIntroStep_rename {p q : HlFormula} {old new : HlName} (step : hl
     (by rw [hlPrefixExists_constants, hlCollectExists_constants]; exact fq) fp]
   rfl
 
+theorem hlForallAttempt_rename {p core : HlFormula} {G : List HlFormula} {xs : List HlName} {t : Nat}
+    {old new : HlName} (h : hlForallAttempt (hlConstantsInScope G) p xs core t = true)
+    (ho : old ≠ "") (hn : new ≠ "") (fp : new ∉ hlConstantsInFormula p)
+    (fcore : new ∉ hlConstantsInFormula core) (fG : new ∉ hlConstantsInScope G) :
+    hlForallAttempt (hlConstantsInScope (G.map (hlRenameFormula old new))) (hlRenameFormula old new p) xs
+      (hlRenameFormula old new core) t = true := by
+  unfold hlForallAttempt at h ⊢
+  dsimp only at h ⊢
+  rw [← hlRenameFormula_prefix_foralls]
+  split at h
+  · rename_i cs hcs
+    have ftail : new ∉ hlConstantsInFormula (hlPrefixForalls (xs.drop t) core) := by
+      rwa [hlPrefixForalls_constants]
+    rw [hlInferWitnessConstsK_rename hcs ho ftail fp]
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at h ⊢
+    have pf := hlWitnessPairs_fresh (ys := xs) hcs fp hn
+    rw [hlRenameWitnessPairs ho hn, hlRenameFormula_abstract_many fp pf, h.1]
+    refine ⟨rfl, ?_⟩
+    intro xc hxc
+    obtain ⟨yc, hyc, rfl⟩ := List.mem_map.1 hxc
+    rw [hlConstantsInScope_rename]
+    exact hlRenameName_fresh (h.2 yc hyc) (pf yc hyc) fG
+  · cases h
+
 theorem hlForallIntroStep_rename {p q : HlFormula} {G : List HlFormula} {old new : HlName}
     (step : hlForallIntroStep p q G = true) (ho : old ≠ "") (hn : new ≠ "")
     (fp : new ∉ hlConstantsInFormula p) (fq : new ∉ hlConstantsInFormula q) (fG : new ∉ hlConstantsInScope G) :
     hlForallIntroStep (hlRenameFormula old new p) (hlRenameFormula old new q) (G.map (hlRenameFormula old new))
       = true := by
   unfold hlForallIntroStep at step ⊢
-  simp only [hlRenameFormula_collect_foralls, Bool.and_eq_true] at step ⊢
-  obtain ⟨ne, rest⟩ := step
-  refine ⟨ne, ?_⟩
-  split at rest
-  · rename_i cs hcs
-    have fcore : new ∉ hlConstantsInFormula (hlCollectForalls q).2 := by rwa [hlCollectForalls_constants]
-    rw [hlInferWitnessConstsK_rename hcs ho fcore fp]
-    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at rest ⊢
-    have pf := hlWitnessPairs_fresh (ys := (hlCollectForalls q).1) hcs fp hn
-    rw [hlRenameWitnessPairs ho hn, hlRenameFormula_abstract_many fp pf, rest.1]
-    refine ⟨rfl, ?_⟩
-    intro xc hxc
-    obtain ⟨yc, hyc, rfl⟩ := List.mem_map.1 hxc
-    rw [hlConstantsInScope_rename]
-    exact hlRenameName_fresh (rest.2 yc hyc) (pf yc hyc) fG
-  · cases rest
+  simp only [hlRenameFormula_collect_foralls, Bool.and_eq_true, List.any_eq_true] at step ⊢
+  obtain ⟨ne, t, ht, ha⟩ := step
+  exact ⟨ne, t, ht, hlForallAttempt_rename ha ho hn fp (by rwa [hlCollectForalls_constants]) fG⟩
 
 theorem hlExistsElimStep_rename {p a q : HlFormula} {G : List HlFormula} {old new : HlName}
     (step : hlExistsElimStep p a q G = true) (ho : old ≠ "") (hn : new ≠ "")

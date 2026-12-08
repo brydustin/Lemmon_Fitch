@@ -31,6 +31,9 @@ inductive HlCheckError where
   | mpNotConsequent : HlFormula → HlCheckError
   | forallIntroNotInstance : Int → HlCheckError
   | forallIntroAbstraction
+  /-- the generalised constants that occur in the assumptions, and the dependencies of the
+  cited line -/
+  | forallIntroAssumedConstants : List HlName → List Int → HlCheckError
   | forallElimNoConstants
   | existsIntroNotWitness
   | existsElimNotAssumption : Int → HlCheckError
@@ -83,6 +86,19 @@ def hlIsMT : HlFormula → HlFormula → HlFormula → Bool
   | impl phi psi, neg psi', neg phi' => psi = psi' && phi = phi'
   | _, _, _ => false
 
+/-- Why one attempt of ∀ Intro fails, ranked as the checker ranks it: a cited line that is
+not an instance (0), a failed abstraction (1), a generalised constant in an assumption (2). -/
+def hlForallAttemptError (forbidden : List HlName) (source : HlFormula) (xs : List HlName)
+    (core : HlFormula) (m : Int) (refs : List Int) (t : Nat) : Option (Nat × HlCheckError) :=
+  let tailCore := hlPrefixForalls (xs.drop t) core
+  match hlInferWitnessConstsK xs tailCore t source with
+  | none => some (0, .forallIntroNotInstance m)
+  | some cs =>
+      let pairs := (xs.zip cs).filter (fun xc => xc.2 ≠ "")
+      if hlAbstractMany pairs source ≠ some tailCore then some (1, .forallIntroAbstraction)
+      else if pairs.all (fun xc => xc.2 ∉ forbidden) then none
+      else some (2, .forallIntroAssumedConstants ((pairs.map Prod.snd).filter (· ∈ forbidden)) refs)
+
 def hlRejectionReason (P : HlProof) (l : HlLine) (j : HlJust) (n : Int) : HlCheckError :=
   match j with
   | .mp m k => match hlLookupLine P m with
@@ -106,12 +122,13 @@ def hlRejectionReason (P : HlProof) (l : HlLine) (j : HlJust) (n : Int) : HlChec
   | .forallIntro m => match hlLookupLine P m with
       | some lm =>
           let c := hlCollectForalls l.hlFormula
+          let F := hlAssumptionConstants P lm.hlReferences
           if c.1 = [] then .ruleRejected j n
-          else match hlInferWitnessConstsK c.1 c.2 c.1.length lm.hlFormula with
-            | none => .forallIntroNotInstance m
-            | some cs =>
-                if hlAbstractMany ((c.1.zip cs).filter fun xc => xc.2 ≠ "") lm.hlFormula ≠ some c.2
-                then .forallIntroAbstraction else .ruleRejected j n
+          else if (List.range' 1 c.1.length).any (hlForallAttempt F lm.hlFormula c.1 c.2)
+          then .ruleRejected j n
+          else (((List.range' 1 c.1.length).reverse.filterMap
+                  (hlForallAttemptError F lm.hlFormula c.1 c.2 m lm.hlReferences.toList)).foldl
+                (fun best e => if e.1 > best.1 then e else best) (0, .forallIntroNotInstance m)).2
       | none => .ruleRejected j n
   | .forallElim m => match hlLookupLine P m with
       | some lm =>

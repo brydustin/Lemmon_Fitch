@@ -61,7 +61,7 @@ formalisation below:
 | End-to-end soundness theorem for all exact `hlVerifiedCorrect` rules | **done** — `hlRuleOK_sound` covers all twenty-one authoritative rule branches; `hlVerifiedCorrect_line_sound` composes them by well-founded dependency induction; `hlVerifiedCorrect_sound` proves the conclusion true whenever the open premises are true in a standard interpretation |
 | Direct Lemmon-to-Fitch algorithm on exact `HL_` types | **done** — `LF_HLW_Translate.thy`; includes positional preservation and a verified round-trip guard |
 | Tree Lemmon-to-Fitch fallback migrated from compact `fm`/`just` to exact `HL_` types | **done** — `LF_HLW_Unfold.thy`; includes all 21 derivation rules, both eigenconstant repairs, ancestor-sensitive premise classification, a verified shared-discharge fallback guard, and a checked route with explicit target validation (general all-source success remains open) |
-| Haskell regression corpus run against generated `HL_` kernel | **done** — GHC 9.4.7 installed; his kernel compiles unmodified; `differential/` compares both checkers per line: 9,874 comparisons, 0 verdict disagreements, all 860 rejection messages byte-identical, and his own `test/Tests.hs` passes against a shim backed by the generated kernel |
+| Haskell regression corpus run against generated `HL_` kernel | **done** — GHC 9.4.7 installed; his kernel compiles unmodified; `differential/` compares both checkers per line: 10,074 comparisons, 0 verdict disagreements, all 890 rejection messages byte-identical, and his own `test/Tests.hs` passes against a shim backed by the generated kernel |
 | Parser/Aeson/web application adapter | **not pursued** — see *Open questions*; interface engineering rather than formalisation |
 
 | # | Item | Status |

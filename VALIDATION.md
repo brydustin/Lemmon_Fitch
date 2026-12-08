@@ -6,6 +6,15 @@ path is complete: `hlPaperCorrect_toFitch` proves the checked translation
 succeeds on every nonempty paper-correct source, so the emission-totality
 obligation this file used to record as outstanding is discharged.
 
+**Update, 2026-12-07.** ∀ Intro now follows the current checker (commit
+`9ad77d0` of `hhalvors/lemmon-checker`, whose source is now the copy in
+`reference/lemmon-checker-main`). The cap builds and regenerates the Haskell
+and SML exports, which change in the ∀ Intro check and in one new rejection
+message. Rerun against that copy, the executable checks give 10,074 verdict
+comparisons with 0 disagreements (2,803 rejections), 890/890 messages exact,
+all 80 cases of the supplied regression suite, and 26/26 API assertions. The
+figures below are those of 2026-09-11.
+
 ## Source checks
 
 - Complete **49-theory cap and Haskell/SML regeneration: passed**,

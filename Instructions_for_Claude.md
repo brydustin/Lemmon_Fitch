@@ -214,7 +214,7 @@ ghc --make -O1 -igenerated/haskell \
 ```
 
 Recorded results, for comparison, are in `differential/RESULT.txt` and the
-other `RESULT.*` files: 9,874 comparisons with 0 disagreements. See
+other `RESULT.*` files: 10,074 comparisons with 0 disagreements. See
 `differential/README.md` for the other harnesses (rejection messages, the
 supplied regression suite, the public API).
 

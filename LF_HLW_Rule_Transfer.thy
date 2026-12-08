@@ -287,12 +287,35 @@ theorem hlRuleOKG_eigen_antitone:
   assumes accepted: "hlRuleOKG src P l"
       and smaller: "hlRuleEigenConstants dst P l \<subseteq> hlRuleEigenConstants src P l"
   shows "hlRuleOKG dst P l"
-  using assms
-  apply (cases "hlJustification l")
-  apply (auto simp: hlRuleOKG_def hlRuleEigenConstants_def Let_def
-       split: option.splits prod.splits)
-  apply blast+
-  done
+proof (cases "\<exists>m. hlJustification l = HL_ForallIntro m")
+  case True
+  then obtain m where j: "hlJustification l = HL_ForallIntro m" by blast
+  obtain lm where lm: "hlLookupLine P m = Some lm"
+    using hlRuleOKG_cited_exists[OF accepted, of m] j by auto
+  obtain xs core where xc: "hlCollectForalls (hlFormula l) = (xs,core)"
+    by (cases "hlCollectForalls (hlFormula l)") auto
+  let ?Fs = "hlAssumptionConstants P (src P (hlLineNumber l) (hlReferences l))"
+  let ?Fd = "hlAssumptionConstants P (dst P (hlLineNumber l) (hlReferences l))"
+  from accepted j lm xc obtain t where ne: "xs \<noteq> []" and t: "t \<in> set [1..<Suc (length xs)]"
+      and att: "hlForallAttempt ?Fs (hlFormula lm) xs core t"
+      and refs: "hlReferences l = hlReferences lm"
+    by (auto simp: hlRuleOKG_def Let_def list_ex_iff simp del: upt_Suc)
+  have sub: "?Fd \<subseteq> ?Fs"
+    using smaller j by (simp add: hlRuleEigenConstants_def)
+  have "list_ex (hlForallAttempt ?Fd (hlFormula lm) xs core) [1..<Suc (length xs)]"
+    using t hlForallAttempt_mono[OF att sub] by (auto simp: list_ex_iff simp del: upt_Suc)
+  then show ?thesis
+    unfolding hlRuleOKG_def using j lm xc ne refs by (simp add: Let_def del: upt_Suc)
+next
+  case False
+  then show ?thesis
+    using assms
+    apply (cases "hlJustification l")
+    apply (auto simp: hlRuleOKG_def hlRuleEigenConstants_def Let_def
+         split: option.splits prod.splits)
+    apply blast+
+    done
+qed
 
 theorem hlRuleOKG_assumption_antitone:
   assumes accepted: "hlRuleOKG src P l"

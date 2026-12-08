@@ -14,26 +14,26 @@ module
                hlCitedLines, hlStructureOK, hlQuantifierNegationForms,
                hlQuantifierNegationReachable, hlQuantifierNegationEquivalent,
                hlTermEqualUpToConstantReplacement,
-               hlEqualUpToConstantReplacement, hlConstantsInTerm,
-               hlConstantsInFormula, hlSubstituteTerm, hlSubstituteFree,
-               hlVariablesInTerm, hlFreeVariables, hlWitnessLists,
-               hlInferWitnessConstsK, hlEliminationCount, hlPropositionalValue,
-               hlPropositionalAtoms, hlValuations, hlPropositionalConsequence,
-               hlEqualityFormula, hlCollectForalls, hlCollectExists,
-               hlPrefixExists, hlAbstractConstantFree, hlAbstractMany,
-               hlReferencedConstants, hlAssumptionConstants, hlLookupLine,
-               hlReferencesAt, hlReferenceUnion, hlExcludedMiddle,
-               hlContradiction, hlFormulaAt, hlRuleOK, hlLineOK, eqsub_t, eqsub,
-               genOK, witOK, flatten, premisesFirst, fCitedLines, fCitedSubs,
-               subrefs, citationOK, fitchWF, premiseLines, scopePath, scopeOf,
-               hlCorrect, depFms, depsAt, citedLines, depsOf, instOK, justAt,
-               ruleOK, showFm, toLemmonRule, delta, dischargePairs, boxesOf,
-               boxPath, nat_of_integer, showNat, derivationToFitch, lineOK_gen,
-               checkFrom_gen, lemmonCorrect, toDerivation, viaTree, recompute,
-               stripDeps, hlIsPropositional, hlLiteralFormula, hlDisjoin,
-               hlConjoin, hlClausesFormula, hlDNFClauses,
-               hlEliminateImplications, hlPushNegations, hlToNNF, hlToDNF,
-               showJust, sentence, hlConclusion, lemmon_21, showError,
+               hlEqualUpToConstantReplacement, nat_of_integer,
+               hlConstantsInTerm, hlConstantsInFormula, hlSubstituteTerm,
+               hlSubstituteFree, hlVariablesInTerm, hlFreeVariables,
+               hlWitnessLists, hlInferWitnessConstsK, hlEliminationCount,
+               hlPropositionalValue, hlPropositionalAtoms, hlValuations,
+               hlPropositionalConsequence, hlEqualityFormula, hlCollectForalls,
+               hlCollectExists, hlPrefixExists, hlAbstractConstantFree,
+               hlAbstractMany, hlReferencedConstants, hlAssumptionConstants,
+               hlLookupLine, hlReferencesAt, hlReferenceUnion, hlExcludedMiddle,
+               hlPrefixForalls, hlContradiction, hlFormulaAt, hlRuleOK,
+               hlLineOK, eqsub_t, eqsub, genOK, witOK, flatten, premisesFirst,
+               fCitedLines, fCitedSubs, subrefs, citationOK, fitchWF,
+               premiseLines, scopePath, scopeOf, hlCorrect, depFms, depsAt,
+               citedLines, depsOf, instOK, justAt, ruleOK, showFm, toLemmonRule,
+               delta, dischargePairs, boxesOf, boxPath, showNat,
+               derivationToFitch, lineOK_gen, checkFrom_gen, lemmonCorrect,
+               toDerivation, viaTree, recompute, stripDeps, hlIsPropositional,
+               hlLiteralFormula, hlDisjoin, hlConjoin, hlClausesFormula,
+               hlDNFClauses, hlEliminateImplications, hlPushNegations, hlToNNF,
+               hlToDNF, showJust, sentence, hlConclusion, lemmon_21, showError,
                showFitch, toFitchRule, buildItems, scopeError, fresh_for,
                hlIsMT, conclusion, showLemmon, fitchCorrect, derivOK,
                hlOpenPremises, fitchToLemmon, boxHeadError, nestingError,
@@ -69,9 +69,9 @@ module
                hlEigenScopeError, hlBuildFitchItems, hlBoxOrderError,
                hlPremiseError, hlDischargerOf, hlOverlapping, hlNestingError,
                hlBoxHeadError, hlLemmonToFitchDirect, hlLemmonToFitch,
-               hlFitchConclusion, hlPrefixForalls, lemmonToFitchChecked,
-               positionalImage, hlCanonicalDependencies, hlPaperCorrect,
-               hlEmitDerivations, hlSubAssumptionLine, hlSubAssumptionFormula,
+               hlFitchConclusion, lemmonToFitchChecked, positionalImage,
+               hlCanonicalDependencies, hlPaperCorrect, hlEmitDerivations,
+               hlSubAssumptionLine, hlSubAssumptionFormula,
                hlVariablesInFormula, hlFiniteEvalClosed, hlDerivationConstants,
                hlStripDependencies, hlLemmonToFitchChecked,
                hlRecomputeDependencies, hlFiniteStandardEquality)
@@ -1534,9 +1534,9 @@ data Hl_check_error = HL_DuplicateLine Int Int | HL_LateCitation Int [Int]
   | HL_MTFailed Int Int Int Bool Bool Bool | HL_EqElimNotEquality
   | HL_AndIntroMismatch Int Hl_formula Hl_formula Hl_formula
   | HL_MPNotConsequent Hl_formula | HL_ForallIntroNotInstance Int
-  | HL_ForallIntroAbstraction | HL_ForallElimNoConstants
-  | HL_ExistsIntroNotWitness | HL_ExistsElimNotAssumption Int
-  | HL_ExistsElimNotRepeated Int Int
+  | HL_ForallIntroAbstraction | HL_ForallIntroAssumedConstants [String] [Int]
+  | HL_ForallElimNoConstants | HL_ExistsIntroNotWitness
+  | HL_ExistsElimNotAssumption Int | HL_ExistsElimNotRepeated Int Int
   | HL_RAAFailed Int Int Int Bool Bool Bool [Int] [Int]
   | HL_OrElimFailed Int Int Int Int Bool Bool
   | HL_RuleRejected Hl_justification Int | HL_RuleFailed Int;
@@ -1560,12 +1560,6 @@ one_nat = Nat (1 :: Integer);
 suc :: Nat -> Nat;
 suc n = plus_nat n one_nat;
 
-upt :: Nat -> Nat -> [Nat];
-upt i j = (if less_nat i j then i : upt (suc i) j else []);
-
-ball :: forall a. Set a -> (a -> Bool) -> Bool;
-ball (Set xs) p = all p xs;
-
 max :: forall a. (Ord a) => a -> a -> a;
 max a b = (if less_eq a b then b else a);
 
@@ -1574,6 +1568,16 @@ minus_nat m n = Nat (max (0 :: Integer) (integer_of_nat m - integer_of_nat n));
 
 zero_nat :: Nat;
 zero_nat = Nat (0 :: Integer);
+
+nth :: forall a. [a] -> Nat -> a;
+nth (x : xs) n =
+  (if equal_nat n zero_nat then x else nth xs (minus_nat n one_nat));
+
+upt :: Nat -> Nat -> [Nat];
+upt i j = (if less_nat i j then i : upt (suc i) j else []);
+
+ball :: forall a. Set a -> (a -> Bool) -> Bool;
+ball (Set xs) p = all p xs;
 
 drop :: forall a. Nat -> [a] -> [a];
 drop n [] = [];
@@ -2472,13 +2476,68 @@ hlEqualUpToConstantReplacement a b p q =
       });
   });
 
-insort_key :: forall a b. (Linorder b) => (a -> b) -> a -> [a] -> [a];
-insort_key f x [] = [x];
-insort_key f x (y : ys) =
-  (if less_eq (f x) (f y) then x : y : ys else y : insort_key f x ys);
+apsnd :: forall a b c. (a -> b) -> (c, a) -> (c, b);
+apsnd f (x, y) = (x, f y);
+
+divmod_integer :: Integer -> Integer -> (Integer, Integer);
+divmod_integer k l =
+  (if k == (0 :: Integer) then ((0 :: Integer), (0 :: Integer))
+    else (if (0 :: Integer) < l
+           then (if (0 :: Integer) < k then divMod (abs k) (abs l)
+                  else (case divMod (abs k) (abs l) of {
+                         (r, s) ->
+                           (if s == (0 :: Integer)
+                             then (negate r, (0 :: Integer))
+                             else (negate r - (1 :: Integer), l - s));
+                       }))
+           else (if l == (0 :: Integer) then ((0 :: Integer), k)
+                  else apsnd negate
+                         (if k < (0 :: Integer) then divMod (abs k) (abs l)
+                           else (case divMod (abs k) (abs l) of {
+                                  (r, s) ->
+                                    (if s == (0 :: Integer)
+                                      then (negate r, (0 :: Integer))
+                                      else (negate r - (1 :: Integer),
+     negate l - s));
+                                })))));
+
+divide_integer :: Integer -> Integer -> Integer;
+divide_integer k l = fst (divmod_integer k l);
+
+divide_nat :: Nat -> Nat -> Nat;
+divide_nat m n = Nat (divide_integer (integer_of_nat m) (integer_of_nat n));
+
+part :: forall a b. (Linorder b) => (a -> b) -> b -> [a] -> ([a], ([a], [a]));
+part f pivot [] = ([], ([], []));
+part f pivot (x : xs) =
+  (case part f pivot xs of {
+    (lts, (eqs, gts)) ->
+      let {
+        xa = f x;
+      } in (if less xa pivot then (x : lts, (eqs, gts))
+             else (if less pivot xa then (lts, (eqs, x : gts))
+                    else (lts, (x : eqs, gts))));
+  });
+
+nat_of_integer :: Integer -> Nat;
+nat_of_integer k = Nat (max (0 :: Integer) k);
 
 sort_key :: forall a b. (Linorder b) => (a -> b) -> [a] -> [a];
-sort_key f xs = foldr (insort_key f) xs [];
+sort_key f xs =
+  (case xs of {
+    [] -> [];
+    [_] -> xs;
+    [x, y] -> (if less_eq (f x) (f y) then xs else [y, x]);
+    _ : _ : _ : _ ->
+      (case part f
+              (f (nth xs
+                   (divide_nat (size_lista xs)
+                     (nat_of_integer (2 :: Integer)))))
+              xs
+        of {
+        (lts, (eqs, gts)) -> sort_key f lts ++ eqs ++ sort_key f gts;
+      });
+  });
 
 sorted_list_of_set :: forall a. (Eq a, Linorder a) => Set a -> [a];
 sorted_list_of_set (Set xs) = sort_key (\ x -> x) (remdups xs);
@@ -2875,6 +2934,24 @@ hlExcludedMiddle p =
     HL_Exists _ _ -> False;
   });
 
+hlPrefixForalls :: [String] -> Hl_formula -> Hl_formula;
+hlPrefixForalls xs p = foldr HL_ForAll xs p;
+
+hlForallAttempt ::
+  Set String -> Hl_formula -> [String] -> Hl_formula -> Nat -> Bool;
+hlForallAttempt forbidden source xs core t =
+  let {
+    tailCore = hlPrefixForalls (drop t xs) core;
+  } in (case hlInferWitnessConstsK xs tailCore t source of {
+         Nothing -> False;
+         Just cs ->
+           let {
+             pairs = filter (\ xc -> not (snd xc == "")) (zip xs cs);
+           } in hlAbstractMany pairs source == Just tailCore &&
+                  ball (image snd (Set pairs))
+                    (\ c -> not (member c forbidden));
+       });
+
 hlContradiction :: Hl_formula -> Bool;
 hlContradiction p =
   (case p of {
@@ -3203,22 +3280,11 @@ hlRuleOK p l =
                (case hlCollectForalls phi of {
                  (xs, core) ->
                    not (null xs) &&
-                     (case hlInferWitnessConstsK xs core (size_lista xs)
-                             (hlFormula lm)
-                       of {
-                       Nothing -> False;
-                       Just cs ->
-                         let {
-                           pairs =
-                             filter (\ xc -> not (snd xc == "")) (zip xs cs);
-                         } in hlAbstractMany pairs (hlFormula lm) ==
-                                Just core &&
-                                ball (image snd (Set pairs))
-                                  (\ c ->
-                                    not (member c
-  (hlAssumptionConstants p (hlReferences lm)))) &&
-                                  equal_set g (hlReferences lm);
-                     });
+                     any (hlForallAttempt
+                           (hlAssumptionConstants p (hlReferences lm))
+                           (hlFormula lm) xs core)
+                       (upt one_nat (suc (size_lista xs))) &&
+                       equal_set g (hlReferences lm);
                });
            });
          HL_ExistsElim m a c ->
@@ -4729,48 +4795,14 @@ is_reit j = (case j of {
               Reit _ -> True;
             });
 
-apsnd :: forall a b c. (a -> b) -> (c, a) -> (c, b);
-apsnd f (x, y) = (x, f y);
-
-divmod_integer :: Integer -> Integer -> (Integer, Integer);
-divmod_integer k l =
-  (if k == (0 :: Integer) then ((0 :: Integer), (0 :: Integer))
-    else (if (0 :: Integer) < l
-           then (if (0 :: Integer) < k then divMod (abs k) (abs l)
-                  else (case divMod (abs k) (abs l) of {
-                         (r, s) ->
-                           (if s == (0 :: Integer)
-                             then (negate r, (0 :: Integer))
-                             else (negate r - (1 :: Integer), l - s));
-                       }))
-           else (if l == (0 :: Integer) then ((0 :: Integer), k)
-                  else apsnd negate
-                         (if k < (0 :: Integer) then divMod (abs k) (abs l)
-                           else (case divMod (abs k) (abs l) of {
-                                  (r, s) ->
-                                    (if s == (0 :: Integer)
-                                      then (negate r, (0 :: Integer))
-                                      else (negate r - (1 :: Integer),
-     negate l - s));
-                                })))));
-
 modulo_integer :: Integer -> Integer -> Integer;
 modulo_integer k l = snd (divmod_integer k l);
 
 modulo_nat :: Nat -> Nat -> Nat;
 modulo_nat m n = Nat (modulo_integer (integer_of_nat m) (integer_of_nat n));
 
-divide_integer :: Integer -> Integer -> Integer;
-divide_integer k l = fst (divmod_integer k l);
-
-divide_nat :: Nat -> Nat -> Nat;
-divide_nat m n = Nat (divide_integer (integer_of_nat m) (integer_of_nat n));
-
 char_of_nat :: Nat -> Char;
 char_of_nat = char_of_integer . integer_of_nat;
-
-nat_of_integer :: Integer -> Nat;
-nat_of_integer k = Nat (max (0 :: Integer) k);
 
 digitsAux :: Nat -> [Char];
 digitsAux v =
@@ -5885,22 +5917,11 @@ hlRuleOKG src p l =
                (case hlCollectForalls phi of {
                  (xs, core) ->
                    not (null xs) &&
-                     (case hlInferWitnessConstsK xs core (size_lista xs)
-                             (hlFormula lm)
-                       of {
-                       Nothing -> False;
-                       Just cs ->
-                         let {
-                           pairs =
-                             filter (\ xc -> not (snd xc == "")) (zip xs cs);
-                         } in hlAbstractMany pairs (hlFormula lm) ==
-                                Just core &&
-                                ball (image snd (Set pairs))
-                                  (\ c ->
-                                    not (member c
-  (hlAssumptionConstants p (src p (hlLineNumber l) g)))) &&
-                                  equal_set g (hlReferences lm);
-                     });
+                     any (hlForallAttempt
+                           (hlAssumptionConstants p (src p (hlLineNumber l) g))
+                           (hlFormula lm) xs core)
+                       (upt one_nat (suc (size_lista xs))) &&
+                       equal_set g (hlReferences lm);
                });
            });
          HL_ExistsElim m a c ->
@@ -7889,6 +7910,31 @@ hlAnyCitationMissing :: [Hl_line] -> Hl_justification -> Bool;
 hlAnyCitationMissing p j =
   any (\ m -> is_none (hlLookupLine p m)) (hlCitedLines j);
 
+hlForallAttemptError ::
+  Set String ->
+    Hl_formula ->
+      [String] ->
+        Hl_formula -> Int -> [Int] -> Nat -> Maybe (Nat, Hl_check_error);
+hlForallAttemptError forbidden source xs core m refs t =
+  let {
+    tailCore = hlPrefixForalls (drop t xs) core;
+  } in (case hlInferWitnessConstsK xs tailCore t source of {
+         Nothing -> Just (zero_nat, HL_ForallIntroNotInstance m);
+         Just cs ->
+           let {
+             pairs = filter (\ xc -> not (snd xc == "")) (zip xs cs);
+           } in (if not (hlAbstractMany pairs source == Just tailCore)
+                  then Just (one_nat, HL_ForallIntroAbstraction)
+                  else (if ball (image snd (Set pairs))
+                             (\ c -> not (member c forbidden))
+                         then Nothing
+                         else Just (nat_of_integer (2 :: Integer),
+                                     HL_ForallIntroAssumedConstants
+                                       (filter (\ c -> member c forbidden)
+ (map snd pairs))
+                                       refs)));
+       });
+
 hlRejectionReason ::
   [Hl_line] -> Hl_line -> Hl_justification -> Int -> Hl_check_error;
 hlRejectionReason p l (HL_MP m k) n =
@@ -7950,19 +7996,23 @@ hlRejectionReason p l (HL_ForallIntro m) n =
     Just lm ->
       (case hlCollectForalls (hlFormula l) of {
         (xs, core) ->
-          (if null xs then HL_RuleRejected (HL_ForallIntro m) n
-            else (case hlInferWitnessConstsK xs core (size_lista xs)
-                         (hlFormula lm)
-                   of {
-                   Nothing -> HL_ForallIntroNotInstance m;
-                   Just cs ->
-                     let {
-                       pairs = filter (\ xc -> not (snd xc == "")) (zip xs cs);
-                     } in (if not (hlAbstractMany pairs (hlFormula lm) ==
-                                    Just core)
-                            then HL_ForallIntroAbstraction
-                            else HL_RuleRejected (HL_ForallIntro m) n);
-                 }));
+          let {
+            f = hlAssumptionConstants p (hlReferences lm);
+          } in (if null xs then HL_RuleRejected (HL_ForallIntro m) n
+                 else (if any (hlForallAttempt f (hlFormula lm) xs core)
+                            (upt one_nat (suc (size_lista xs)))
+                        then HL_RuleRejected (HL_ForallIntro m) n
+                        else snd (foldl
+                                   (\ best e ->
+                                     (if less_nat (fst best) (fst e) then e
+                                       else best))
+                                   (zero_nat, HL_ForallIntroNotInstance m)
+                                   (map_filter
+                                     (hlForallAttemptError f (hlFormula lm) xs
+                                       core m
+                                       (sorted_list_of_set (hlReferences lm)))
+                                     (reverse
+                                       (upt one_nat (suc (size_lista xs))))))));
       });
   });
 hlRejectionReason p l (HL_ForallElim m) n =
@@ -8654,9 +8704,6 @@ hlFitchConclusion :: [Hl_fitch_item] -> Maybe Hl_formula;
 hlFitchConclusion f =
   (if null (hlFlattenFitch f) then Nothing
     else Just (fst (snd (last (hlFlattenFitch f)))));
-
-hlPrefixForalls :: [String] -> Hl_formula -> Hl_formula;
-hlPrefixForalls xs p = foldr HL_ForAll xs p;
 
 lemmonToFitchChecked :: [Pline] -> Sum Translation_error (Route, [Fitch_item]);
 lemmonToFitchChecked p =

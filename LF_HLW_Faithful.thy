@@ -358,13 +358,19 @@ next
       by (auto simp: lookup HL_ForallIntro lm hlFormulaAt_def Let_def split: option.splits)
     note cm = child[OF um lm]
     note constants = hlSourceAssumptions_constants[OF cm[THEN conjunct2, THEN conjunct2]]
-    from rule cm   constants show ?thesis
-      apply (auto simp: hlTreeRepresents_def tree hlFormulaAt_def lookup
-          hlPaperDependencyAt_lookup[OF lookup] hlRuleOK_def HL_ForallIntro lm Let_def
-          hlForallIntroStep_def
-          split: hl_formula.splits hl_term.splits option.splits prod.splits)
-      apply blast+
-      done
+    obtain xs core where xc: "hlCollectForalls (hlFormula l) = (xs,core)"
+      by (cases "hlCollectForalls (hlFormula l)") auto
+    from rule HL_ForallIntro lm xc obtain t where ne: "xs \<noteq> []"
+        and t: "t \<in> set [1..<Suc (length xs)]"
+        and att: "hlForallAttempt (hlAssumptionConstants P (hlReferences lm)) (hlFormula lm) xs core t"
+        and refs: "hlReferences l = hlReferences lm"
+      by (auto simp: hlRuleOK_def Let_def list_ex_iff simp del: upt_Suc)
+    have step: "hlForallIntroStep (hlFormula lm) (hlFormula l) (hlOpenFormulas dm)"
+      using ne t hlForallAttempt_mono[OF att constants] xc
+      by (auto simp: hlForallIntroStep_def Let_def list_ex_iff simp del: upt_Suc)
+    from cm step refs show ?thesis
+      by (auto simp: hlTreeRepresents_def tree hlFormulaAt_def lookup
+          hlPaperDependencyAt_lookup[OF lookup])
   next
     case (HL_ExistsElim m a c)
     obtain lm where lm: "hlLookupLine P m = Some lm"

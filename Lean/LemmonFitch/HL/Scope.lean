@@ -103,13 +103,9 @@ def hlRuleOKG (src : HlAsmSrc) (P : HlProof) (l : HlLine) : Bool :=
       | some lm =>
           let c := hlCollectForalls phi
           decide (c.1 ≠ []) &&
-          match hlInferWitnessConstsK c.1 c.2 c.1.length lm.hlFormula with
-          | some cs =>
-              let pairs := (c.1.zip cs).filter (fun xc => xc.2 ≠ "")
-              decide (hlAbstractMany pairs lm.hlFormula = some c.2) &&
-              pairs.all (fun xc => xc.2 ∉ hlAssumptionConstants P (src P l.hlLineNumber G)) &&
-              decide (G = lm.hlReferences)
-          | none => false
+          (List.range' 1 c.1.length).any
+            (hlForallAttempt (hlAssumptionConstants P (src P l.hlLineNumber G)) lm.hlFormula c.1 c.2) &&
+          decide (G = lm.hlReferences)
       | none => false
   | .existsElim m a c =>
       match hlLookupLine P m, hlLookupLine P a, hlLookupLine P c with
@@ -180,14 +176,9 @@ theorem hlRuleOKG_hlDepSrc (P : HlProof) (l : HlLine) : hlRuleOKG hlDepSrc P l =
     | none => rfl
     | some lm =>
       simp only
-      generalize hlInferWitnessConstsK _ _ _ _ = w
-      cases w with
-      | none => rfl
-      | some cs =>
-        simp only
-        by_cases h : l.hlReferences = lm.hlReferences
-        · rw [h]; rfl
-        · simp [h]
+      by_cases h : l.hlReferences = lm.hlReferences
+      · rw [h]
+      · simp [h]
 
 /-! ## The generic checker -/
 

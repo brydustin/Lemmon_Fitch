@@ -150,6 +150,29 @@ def hlExcludedMiddle : HlFormula → Bool
 
 /-! ## The line checker -/
 
+/-- One attempt of ∀ Intro on the cited formula `source`: generalise the first `t`
+variables of the goal's prefix, leaving the remaining quantifiers on `source`. No
+generalised constant may be in `forbidden`. -/
+def hlForallAttempt (forbidden : List HlName) (source : HlFormula) (xs : List HlName)
+    (core : HlFormula) (t : Nat) : Bool :=
+  let tailCore := hlPrefixForalls (xs.drop t) core
+  match hlInferWitnessConstsK xs tailCore t source with
+  | some cs =>
+      let pairs := (xs.zip cs).filter (fun xc => xc.2 ≠ "")
+      decide (hlAbstractMany pairs source = some tailCore) &&
+      pairs.all (fun xc => xc.2 ∉ forbidden)
+  | none => false
+
+theorem hlForallAttempt_mono {F F' : List HlName} {source core : HlFormula}
+    {xs : List HlName} {t : Nat} (h : hlForallAttempt F source xs core t = true)
+    (sm : ∀ c ∈ F', c ∈ F) : hlForallAttempt F' source xs core t = true := by
+  simp only [hlForallAttempt] at h ⊢
+  cases hcs : hlInferWitnessConstsK xs (hlPrefixForalls (xs.drop t) core) t source with
+  | none => simp [hcs] at h
+  | some cs =>
+    simp only [hcs, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at h ⊢
+    exact ⟨h.1, fun xc hx hc => h.2 xc hx (sm _ hc)⟩
+
 def hlRuleOK (P : HlProof) (l : HlLine) : Bool :=
   let phi := l.hlFormula
   let G := l.hlReferences
@@ -237,13 +260,9 @@ def hlRuleOK (P : HlProof) (l : HlLine) : Bool :=
       | some lm =>
           let c := hlCollectForalls phi
           decide (c.1 ≠ []) &&
-          match hlInferWitnessConstsK c.1 c.2 c.1.length lm.hlFormula with
-          | some cs =>
-              let pairs := (c.1.zip cs).filter (fun xc => xc.2 ≠ "")
-              decide (hlAbstractMany pairs lm.hlFormula = some c.2) &&
-              pairs.all (fun xc => xc.2 ∉ hlAssumptionConstants P lm.hlReferences) &&
-              decide (G = lm.hlReferences)
-          | none => false
+          (List.range' 1 c.1.length).any
+            (hlForallAttempt (hlAssumptionConstants P lm.hlReferences) lm.hlFormula c.1 c.2) &&
+          decide (G = lm.hlReferences)
       | none => false
   | .existsElim m a c =>
       match hlLookupLine P m, hlLookupLine P a, hlLookupLine P c with

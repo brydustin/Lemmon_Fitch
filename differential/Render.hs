@@ -136,6 +136,9 @@ renderCheckError (L.HL_ForallIntroNotInstance m) =
 renderCheckError L.HL_ForallIntroAbstraction =
   "\10060 \8704 Intro: abstraction mismatch. "
     ++ "The goal core is not the result of abstracting the instance."
+renderCheckError (L.HL_ForallIntroAssumedConstants cs refs) =
+  "\10060 \8704 Intro: constant(s) " ++ show cs
+    ++ " appear in undischarged assumptions " ++ showIntList refs
 renderCheckError L.HL_ForallElimNoConstants =
   "\10060 \8704 Elim: could not find constants that instantiate the eliminated \8704-variables."
 renderCheckError L.HL_ExistsIntroNotWitness =
